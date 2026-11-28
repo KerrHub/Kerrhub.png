@@ -5,7 +5,6 @@ local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer
-local CurrentPlaceId = game.PlaceId
 
 -- Configuration
 local Config = {
@@ -37,23 +36,20 @@ local Config = {
 	},
 }
 
--- Safe folder creation helper (when executor supports makefolder)
+-- Safe folder creation helper
 local function ensureHubFolder()
 	if typeof(makefolder) == "function" then
-		local ok = pcall(function()
+		pcall(function()
 			if not (typeof(isfolder) == "function" and isfolder(Config.FolderName)) then
 				makefolder(Config.FolderName)
 			end
 		end)
-		if not ok then
-			warn("[" .. Config.FolderName .. "] Could not create folder automatically.")
-		end
 	end
 end
 
 ensureHubFolder()
 
--- Helper to resolve an image URL to a custom asset when supported
+-- Resolve image URL to a custom asset when supported
 local function resolveImageUrl(url, fileName)
 	if not url or url == "" then
 		return ""
@@ -74,19 +70,26 @@ end
 
 local ResolvedBrandLogo = resolveImageUrl(Config.LogoUrl, "kerr_hub_logo.jpeg")
 
--- Safe parent helper
+-- Safe GUI parent helper
 local function getGuiParent()
-	local ok, result = pcall(function()
-		return gethui and gethui() or CoreGui
+	if typeof(gethui) == "function" then
+		local ok, hui = pcall(gethui)
+		if ok and hui then
+			return hui
+		end
+	end
+	local okCore, core = pcall(function()
+		return CoreGui
 	end)
-	if ok and result then
-		return result
+	if okCore and core then
+		return core
 	end
 	return LocalPlayer:WaitForChild("PlayerGui")
 end
 
--- Cleanup old instance if re-executed
-local existing = getGuiParent():FindFirstChild("KerrHubLoaderUI")
+-- Remove previous instance if re-executed
+local parentGui = getGuiParent()
+local existing = parentGui:FindFirstChild("KerrHubLoaderUI")
 if existing then
 	existing:Destroy()
 end
@@ -94,8 +97,9 @@ end
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "KerrHubLoaderUI"
 ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-ScreenGui.Parent = getGuiParent()
+ScreenGui.Parent = parentGui
 
 -- Main Window
 local MainFrame = Instance.new("Frame")
@@ -104,6 +108,7 @@ MainFrame.Size = UDim2.fromOffset(720, 420)
 MainFrame.Position = UDim2.new(0.5, -360, 0.5, -210)
 MainFrame.BackgroundColor3 = Color3.fromRGB(18, 19, 23)
 MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
 MainFrame.Parent = ScreenGui
 
 local MainCorner = Instance.new("UICorner")
@@ -197,57 +202,6 @@ ContentLayout.Padding = UDim.new(0, 12)
 ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
 ContentLayout.Parent = ContentArea
 
--- Check if current game matches any configured card
-local matchedGame = nil
-for _, gameInfo in ipairs(Config.Games) do
-	if gameInfo.PlaceId == CurrentPlaceId then
-		matchedGame = gameInfo
-		break
-	end
-end
-
--- Unsupported / Status Banner
-if not matchedGame then
-	local Banner = Instance.new("Frame")
-	Banner.Size = UDim2.new(1, -6, 0, 62)
-	Banner.BackgroundColor3 = Color3.fromRGB(27, 29, 35)
-	Banner.BorderSizePixel = 0
-	Banner.LayoutOrder = 1
-	Banner.Parent = ContentArea
-
-	local BannerCorner = Instance.new("UICorner")
-	BannerCorner.CornerRadius = UDim.new(0, 8)
-	BannerCorner.Parent = Banner
-
-	local BannerStroke = Instance.new("UIStroke")
-	BannerStroke.Color = Color3.fromRGB(48, 52, 62)
-	BannerStroke.Thickness = 1
-	BannerStroke.Parent = Banner
-
-	local BannerTitle = Instance.new("TextLabel")
-	BannerTitle.Size = UDim2.new(1, -20, 0, 20)
-	BannerTitle.Position = UDim2.fromOffset(12, 8)
-	BannerTitle.BackgroundTransparency = 1
-	BannerTitle.Text = "UNSUPPORTED GAME"
-	BannerTitle.TextColor3 = Color3.fromRGB(235, 110, 110)
-	BannerTitle.TextSize = 11
-	BannerTitle.Font = Enum.Font.GothamBold
-	BannerTitle.TextXAlignment = Enum.TextXAlignment.Left
-	BannerTitle.Parent = Banner
-
-	local BannerDesc = Instance.new("TextLabel")
-	BannerDesc.Size = UDim2.new(1, -20, 0, 28)
-	BannerDesc.Position = UDim2.fromOffset(12, 26)
-	BannerDesc.BackgroundTransparency = 1
-	BannerDesc.Text = "No script for this place. Every script below can still be launched manually."
-	BannerDesc.TextColor3 = Color3.fromRGB(165, 170, 182)
-	BannerDesc.TextSize = 12
-	BannerDesc.Font = Enum.Font.Gotham
-	BannerDesc.TextXAlignment = Enum.TextXAlignment.Left
-	BannerDesc.TextWrapped = true
-	BannerDesc.Parent = Banner
-end
-
 -- Section Header
 local SectionLabel = Instance.new("TextLabel")
 SectionLabel.Size = UDim2.new(1, -6, 0, 20)
@@ -257,7 +211,7 @@ SectionLabel.TextColor3 = Color3.fromRGB(145, 150, 165)
 SectionLabel.TextSize = 11
 SectionLabel.Font = Enum.Font.GothamBold
 SectionLabel.TextXAlignment = Enum.TextXAlignment.Left
-SectionLabel.LayoutOrder = 2
+SectionLabel.LayoutOrder = 1
 SectionLabel.Parent = ContentArea
 
 -- 2-Column Grid Container
@@ -265,7 +219,7 @@ local GridHolder = Instance.new("Frame")
 GridHolder.Size = UDim2.new(1, -6, 0, 0)
 GridHolder.AutomaticSize = Enum.AutomaticSize.Y
 GridHolder.BackgroundTransparency = 1
-GridHolder.LayoutOrder = 3
+GridHolder.LayoutOrder = 2
 GridHolder.Parent = ContentArea
 
 local GridLayout = Instance.new("UIGridLayout")
@@ -350,7 +304,12 @@ for i, gameInfo in ipairs(Config.Games) do
 	RunCorner.CornerRadius = UDim.new(0, 6)
 	RunCorner.Parent = RunButton
 
+	local isRunning = false
 	RunButton.MouseButton1Click:Connect(function()
+		if isRunning then
+			return
+		end
+		isRunning = true
 		RunButton.Text = "Running..."
 		task.spawn(function()
 			local ok, err = pcall(gameInfo.OnRun)
@@ -363,7 +322,60 @@ for i, gameInfo in ipairs(Config.Games) do
 				task.wait(1.2)
 			end
 			RunButton.Text = "Run"
+			isRunning = false
 		end)
+	end)
+end
+
+-- Helper to make any GUI element draggable anywhere on screen (Touch + Mouse)
+local function makeDraggable(targetFrame, onTap)
+	local dragging = false
+	local activeInput = nil
+	local dragStart = nil
+	local startPos = nil
+	local movedDistance = 0
+	local TAP_THRESHOLD = 6
+
+	targetFrame.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			if not dragging then
+				dragging = true
+				activeInput = input
+				dragStart = input.Position
+				startPos = targetFrame.Position
+				movedDistance = 0
+			end
+		end
+	end)
+
+	targetFrame.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+			activeInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and input == activeInput and dragStart and startPos then
+			local delta = input.Position - dragStart
+			movedDistance = math.max(movedDistance, delta.Magnitude)
+			targetFrame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if dragging and input == activeInput then
+			local wasTap = movedDistance <= TAP_THRESHOLD
+			dragging = false
+			activeInput = nil
+			if wasTap and typeof(onTap) == "function" then
+				onTap()
+			end
+		end
 	end)
 end
 
@@ -396,56 +408,10 @@ local function setHubVisible(state)
 	TweenService:Create(ToggleStroke, TweenInfo.new(0.18), { Color = strokeColor }):Play()
 end
 
-do
-	local dragging = false
-	local dragInput = nil
-	local dragStart = nil
-	local startPos = nil
-	local movedDistance = 0
-	local DRAG_THRESHOLD = 6
-
-	FloatingToggle.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-			dragging = true
-			dragInput = input
-			dragStart = input.Position
-			startPos = FloatingToggle.Position
-			movedDistance = 0
-
-			input.Changed:Connect(function()
-				if input.UserInputState == Enum.UserInputState.End then
-					if dragInput == input then
-						local wasClick = movedDistance <= DRAG_THRESHOLD
-						dragging = false
-						dragInput = nil
-						if wasClick then
-							setHubVisible(not MainFrame.Visible)
-						end
-					end
-				end
-			end)
-		end
-	end)
-
-	FloatingToggle.InputChanged:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement then
-			dragInput = input
-		end
-	end)
-
-	UserInputService.InputChanged:Connect(function(input)
-		if dragging and input == dragInput and dragStart and startPos then
-			local delta = input.Position - dragStart
-			movedDistance = math.max(movedDistance, delta.Magnitude)
-			FloatingToggle.Position = UDim2.new(
-				startPos.X.Scale,
-				startPos.X.Offset + delta.X,
-				startPos.Y.Scale,
-				startPos.Y.Offset + delta.Y
-			)
-		end
-	end)
-end
+makeDraggable(MainFrame, nil)
+makeDraggable(FloatingToggle, function()
+	setHubVisible(not MainFrame.Visible)
+end)
 
 -- Toggle visibility with RightShift
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
