@@ -7,23 +7,61 @@ local CoreGui = game:GetService("CoreGui")
 local LocalPlayer = Players.LocalPlayer
 local CurrentPlaceId = game.PlaceId
 
--- Safe folder & custom asset helpers
-local function ensureFolder(folderName)
+-- Configuration
+local Config = {
+	FolderName = "Kerr hub",
+	HubName = "Kerr hub",
+	Subtitle = "script loader",
+	LogoUrl = "https://raw.githubusercontent.com/KerrHub/Kerrhub.png/refs/heads/main/ee9e294b-1188-4e15-a17d-e98e53669cdb.jpeg",
+	Games = {
+		{
+			Name = "Murder Mystery 2",
+			PlaceId = 142823291,
+			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/76050789-fb77-4d4b-a625-1aa42f286d0b.jpeg",
+			FileExt = "jpeg",
+			GradientStart = Color3.fromRGB(235, 95, 95),
+			GradientEnd = Color3.fromRGB(45, 20, 24),
+			OnRun = function()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/MM2"))()
+			end,
+		},
+		{
+			Name = "[Fps] One Tap",
+			PlaceId = 90568084448279,
+			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/noFilter.avif",
+			FileExt = "avif",
+			GradientStart = Color3.fromRGB(130, 145, 255),
+			GradientEnd = Color3.fromRGB(28, 32, 58),
+			OnRun = function()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/One%20Tap"))()
+			end,
+		},
+	},
+}
+
+-- Safe folder creation helper (when executor supports makefolder)
+local function ensureHubFolder()
 	if typeof(makefolder) == "function" then
-		pcall(function()
-			if not (typeof(isfolder) == "function" and isfolder(folderName)) then
-				makefolder(folderName)
+		local ok = pcall(function()
+			if not (typeof(isfolder) == "function" and isfolder(Config.FolderName)) then
+				makefolder(Config.FolderName)
 			end
 		end)
+		if not ok then
+			warn("[" .. Config.FolderName .. "] Could not create folder automatically.")
+		end
 	end
 end
 
-local function resolveImageAsset(folderName, fileName, url)
+ensureHubFolder()
+
+-- Helper to resolve an image URL to a custom asset when supported
+local function resolveImageUrl(url, fileName)
 	if not url or url == "" then
 		return ""
 	end
 	if typeof(getcustomasset) == "function" and typeof(writefile) == "function" and typeof(game.HttpGet) == "function" then
-		local filePath = folderName .. "/" .. fileName
+		local filePath = Config.FolderName .. "/" .. fileName
 		local ok, assetId = pcall(function()
 			local imageBytes = game:HttpGet(url)
 			writefile(filePath, imageBytes)
@@ -36,29 +74,7 @@ local function resolveImageAsset(folderName, fileName, url)
 	return url
 end
 
--- Configuration
-local Config = {
-	FolderName = "Kerr hub",
-	HubName = "Kerr hub",
-	Subtitle = "script loader",
-	LogoUrl = "https://raw.githubusercontent.com/KerrHub/Kerrhub.png/refs/heads/main/ee9e294b-1188-4e15-a17d-e98e53669cdb.jpeg",
-	Games = {
-		{
-			Name = "Murder Mystery 2",
-			PlaceId = 142823291,
-			IconUrl = "https://github.com/Realkrhub/Realkerrhub/raw/93702cd618798d30c7fd6ae696fc943efb23c83f/76050789-fb77-4d4b-a625-1aa42f286d0b.jpeg",
-			IconFileName = "mm2_logo.jpeg",
-			GradientStart = Color3.fromRGB(235, 95, 95),
-			GradientEnd = Color3.fromRGB(45, 20, 24),
-			OnRun = function()
-				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/MM2"))()
-			end,
-		},
-	},
-}
-
-ensureFolder(Config.FolderName)
-local ResolvedBrandLogo = resolveImageAsset(Config.FolderName, "kerr_hub_logo.jpeg", Config.LogoUrl)
+local ResolvedBrandLogo = resolveImageUrl(Config.LogoUrl, "kerr_hub_logo.jpeg")
 
 -- Safe parent helper
 local function getGuiParent()
@@ -282,12 +298,9 @@ for i, gameInfo in ipairs(Config.Games) do
 	Gradient.Rotation = 15
 	Gradient.Parent = Card
 
-	local resolvedGameIcon = resolveImageAsset(
-		Config.FolderName,
-		gameInfo.IconFileName or ("game_" .. tostring(i) .. ".jpeg"),
-		gameInfo.IconUrl
-	)
-	local cardIconImage = (resolvedGameIcon ~= "" and resolvedGameIcon) or ResolvedBrandLogo
+	local ext = gameInfo.FileExt or "png"
+	local resolvedGameIcon = resolveImageUrl(gameInfo.IconUrl, "game_" .. tostring(gameInfo.PlaceId) .. "." .. ext)
+	local cardIconImage = (resolvedGameIcon and resolvedGameIcon ~= "") and resolvedGameIcon or ResolvedBrandLogo
 
 	local Icon = Instance.new("ImageLabel")
 	Icon.Size = UDim2.fromOffset(44, 44)
@@ -363,4 +376,3 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		MainFrame.Visible = not MainFrame.Visible
 	end
 end)
-
