@@ -12,7 +12,7 @@ local Config = {
 	FolderName = "Kerr hub",
 	HubName = "Kerr hub",
 	Subtitle = "script loader",
-	AutoRunMatchedPlace = true, -- Only auto-runs when current game PlaceId matches a listed game
+	AutoRunMatchedPlace = true, -- Only auto-runs if current PlaceId matches a configured game
 	LogoUrl = "https://raw.githubusercontent.com/KerrHub/Kerrhub.png/refs/heads/main/ee9e294b-1188-4e15-a17d-e98e53669cdb.jpeg",
 	Games = {
 		{
@@ -35,8 +35,29 @@ local Config = {
 				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/One%20Tap"))()
 			end,
 		},
+		{
+			Name = "Break and Steal 💎",
+			PlaceId = 125730095621404,
+			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/SAVE_20261129_050132.jpg",
+			GradientStart = Color3.fromRGB(55, 205, 225),
+			GradientEnd = Color3.fromRGB(16, 44, 54),
+			OnRun = function()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/Break%20and%20steal"))()
+			end,
+		},
 	},
 }
+
+-- Find matching game for current PlaceId before building UI (prevents UI flash)
+local matchedGame = nil
+if Config.AutoRunMatchedPlace then
+	for _, gameInfo in ipairs(Config.Games) do
+		if gameInfo.PlaceId == CurrentPlaceId then
+			matchedGame = gameInfo
+			break
+		end
+	end
+end
 
 -- Safe folder creation helper
 local function ensureHubFolder()
@@ -100,6 +121,7 @@ local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "KerrHubLoaderUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
+ScreenGui.Enabled = (matchedGame == nil)
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = parentGui
 
@@ -126,6 +148,7 @@ local function executeGameScript(gameInfo, buttonRef)
 			destroyLoader()
 		else
 			warn("[" .. Config.FolderName .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. tostring(err))
+			ScreenGui.Enabled = true
 			if buttonRef and buttonRef.Parent then
 				buttonRef.Text = "Error"
 				task.wait(1.5)
@@ -239,11 +262,11 @@ ContentLayout.Padding = UDim.new(0, 12)
 ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
 ContentLayout.Parent = ContentArea
 
--- Section Header
+-- Section Header (shows count of available games)
 local SectionLabel = Instance.new("TextLabel")
 SectionLabel.Size = UDim2.new(1, -6, 0, 22)
 SectionLabel.BackgroundTransparency = 1
-SectionLabel.Text = "AVAILABLE SCRIPTS"
+SectionLabel.Text = "AVAILABLE GAMES (" .. tostring(#Config.Games) .. ")"
 SectionLabel.TextColor3 = Color3.fromRGB(145, 150, 165)
 SectionLabel.TextSize = 12
 SectionLabel.Font = Enum.Font.GothamBold
@@ -314,15 +337,21 @@ for i, gameInfo in ipairs(Config.Games) do
 	GameTitle.TextTruncate = Enum.TextTruncate.AtEnd
 	GameTitle.Parent = Card
 
+	local isCurrentGame = (gameInfo.PlaceId == CurrentPlaceId)
+	local statusText = isCurrentGame
+		and ("• Place " .. tostring(gameInfo.PlaceId) .. " • AVAILABLE (CURRENT)")
+		or ("• Place " .. tostring(gameInfo.PlaceId) .. " • AVAILABLE")
+
 	local PlaceTag = Instance.new("TextLabel")
 	PlaceTag.Size = UDim2.new(1, -80, 0, 18)
 	PlaceTag.Position = UDim2.fromOffset(70, 38)
 	PlaceTag.BackgroundTransparency = 1
-	PlaceTag.Text = "• Place " .. tostring(gameInfo.PlaceId)
-	PlaceTag.TextColor3 = Color3.fromRGB(235, 238, 245)
-	PlaceTag.TextSize = 12
+	PlaceTag.Text = statusText
+	PlaceTag.TextColor3 = isCurrentGame and Color3.fromRGB(130, 245, 165) or Color3.fromRGB(235, 238, 245)
+	PlaceTag.TextSize = 11
 	PlaceTag.Font = Enum.Font.GothamMedium
 	PlaceTag.TextXAlignment = Enum.TextXAlignment.Left
+	PlaceTag.TextTruncate = Enum.TextTruncate.AtEnd
 	PlaceTag.Parent = Card
 
 	local RunButton = Instance.new("TextButton")
@@ -439,14 +468,7 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	end
 end)
 
--- Automatically run ONLY if current game PlaceId matches one of Config.Games
-if Config.AutoRunMatchedPlace then
-	for _, gameInfo in ipairs(Config.Games) do
-		if gameInfo.PlaceId == CurrentPlaceId then
-			task.defer(function()
-				executeGameScript(gameInfo, nil)
-			end)
-			break
-		end
-	end
+-- Execute immediately without showing loader UI when PlaceId matches
+if matchedGame then
+	executeGameScript(matchedGame, nil)
 end
