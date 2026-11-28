@@ -1,4 +1,4 @@
--- Kerr hub Card-Grid Script Loader (Standalone Luau UI)
+-- Kerr hub All-Game Script Loader (Standalone Luau UI)
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -11,26 +11,20 @@ local Config = {
 	FolderName = "Kerr hub",
 	HubName = "Kerr hub",
 	Subtitle = "script loader",
+	AutoRunAnyGame = true, -- Automatically runs script on any game and removes loader
 	LogoUrl = "https://raw.githubusercontent.com/KerrHub/Kerrhub.png/refs/heads/main/ee9e294b-1188-4e15-a17d-e98e53669cdb.jpeg",
+	DefaultScript = function()
+		loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/MM2"))()
+	end,
 	Games = {
 		{
-			Name = "Murder Mystery 2",
-			PlaceId = 142823291,
-			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/76050789-fb77-4d4b-a625-1aa42f286d0b.jpeg",
-			GradientStart = Color3.fromRGB(235, 95, 95),
-			GradientEnd = Color3.fromRGB(45, 20, 24),
-			OnRun = function()
-				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/MM2"))()
-			end,
-		},
-		{
-			Name = "[Fps] One Tap",
-			PlaceId = 90568084448279,
-			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/SAVE_20261129_041849.jpg",
+			Name = "All Games",
+			PlaceId = 0, -- 0 = Universal / Any PlaceId
+			IconUrl = "",
 			GradientStart = Color3.fromRGB(130, 145, 255),
 			GradientEnd = Color3.fromRGB(24, 28, 54),
 			OnRun = function()
-				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/One%20Tap"))()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/MM2"))()
 			end,
 		},
 	},
@@ -107,7 +101,36 @@ local function destroyLoader()
 	end
 end
 
--- Main Window (Larger Size)
+local isExecutingScript = false
+local function executeScriptCallback(callbackFn, labelName, buttonRef)
+	if isExecutingScript or typeof(callbackFn) ~= "function" then
+		return
+	end
+	isExecutingScript = true
+
+	if buttonRef and buttonRef.Parent then
+		buttonRef.Text = "Running..."
+	end
+
+	task.spawn(function()
+		local ok, err = pcall(callbackFn)
+		if ok then
+			destroyLoader()
+		else
+			warn("[" .. Config.FolderName .. "] Script error for " .. tostring(labelName) .. ": " .. tostring(err))
+			if buttonRef and buttonRef.Parent then
+				buttonRef.Text = "Error"
+				task.wait(1.5)
+				if buttonRef and buttonRef.Parent then
+					buttonRef.Text = "Run"
+				end
+			end
+			isExecutingScript = false
+		end
+	end)
+end
+
+-- Main Window (Large Size)
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
 MainFrame.Size = UDim2.fromOffset(820, 480)
@@ -283,11 +306,15 @@ for i, gameInfo in ipairs(Config.Games) do
 	GameTitle.TextTruncate = Enum.TextTruncate.AtEnd
 	GameTitle.Parent = Card
 
+	local placeLabelText = (gameInfo.PlaceId == 0)
+		and "• All Games (Universal)"
+		or ("• Place " .. tostring(gameInfo.PlaceId))
+
 	local PlaceTag = Instance.new("TextLabel")
 	PlaceTag.Size = UDim2.new(1, -80, 0, 18)
 	PlaceTag.Position = UDim2.fromOffset(70, 38)
 	PlaceTag.BackgroundTransparency = 1
-	PlaceTag.Text = "• Place " .. tostring(gameInfo.PlaceId)
+	PlaceTag.Text = placeLabelText
 	PlaceTag.TextColor3 = Color3.fromRGB(235, 238, 245)
 	PlaceTag.TextSize = 12
 	PlaceTag.Font = Enum.Font.GothamMedium
@@ -310,29 +337,8 @@ for i, gameInfo in ipairs(Config.Games) do
 	RunCorner.CornerRadius = UDim.new(0, 6)
 	RunCorner.Parent = RunButton
 
-	local isRunning = false
 	RunButton.MouseButton1Click:Connect(function()
-		if isRunning then
-			return
-		end
-		isRunning = true
-		RunButton.Text = "Running..."
-		task.spawn(function()
-			local ok, err = pcall(gameInfo.OnRun)
-			if ok then
-				destroyLoader()
-			else
-				warn("[" .. Config.FolderName .. "] Script error for " .. gameInfo.Name .. ": " .. tostring(err))
-				if RunButton and RunButton.Parent then
-					RunButton.Text = "Error"
-					task.wait(1.5)
-					if RunButton and RunButton.Parent then
-						RunButton.Text = "Run"
-					end
-				end
-				isRunning = false
-			end
-		end)
+		executeScriptCallback(gameInfo.OnRun, gameInfo.Name, RunButton)
 	end)
 end
 
@@ -428,3 +434,18 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		setHubVisible(not MainFrame.Visible)
 	end
 end)
+
+-- Automatically execute on any game when enabled
+if Config.AutoRunAnyGame then
+	local activeCallback = Config.DefaultScript
+	for _, gameInfo in ipairs(Config.Games) do
+		if gameInfo.PlaceId == game.PlaceId and typeof(gameInfo.OnRun) == "function" then
+			activeCallback = gameInfo.OnRun
+			break
+		end
+	end
+
+	task.defer(function()
+		executeScriptCallback(activeCallback, "All Games", nil)
+	end)
+end
