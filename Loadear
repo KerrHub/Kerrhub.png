@@ -1,30 +1,38 @@
--- Kerr hub All-Game Script Loader (Standalone Luau UI)
+-- Kerr hub Game-Specific Script Loader (Standalone Luau UI)
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local CoreGui = game:GetService("CoreGui")
 
 local LocalPlayer = Players.LocalPlayer
+local CurrentPlaceId = game.PlaceId
 
 -- Configuration
 local Config = {
 	FolderName = "Kerr hub",
 	HubName = "Kerr hub",
 	Subtitle = "script loader",
-	AutoRunAnyGame = true, -- Automatically runs script on any game and removes loader
+	AutoRunMatchedPlace = true, -- Only auto-runs when current game PlaceId matches a listed game
 	LogoUrl = "https://raw.githubusercontent.com/KerrHub/Kerrhub.png/refs/heads/main/ee9e294b-1188-4e15-a17d-e98e53669cdb.jpeg",
-	DefaultScript = function()
-		loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/MM2"))()
-	end,
 	Games = {
 		{
-			Name = "All Games",
-			PlaceId = 0, -- 0 = Universal / Any PlaceId
-			IconUrl = "",
+			Name = "Murder Mystery 2",
+			PlaceId = 142823291,
+			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/76050789-fb77-4d4b-a625-1aa42f286d0b.jpeg",
+			GradientStart = Color3.fromRGB(235, 95, 95),
+			GradientEnd = Color3.fromRGB(45, 20, 24),
+			OnRun = function()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/MM2"))()
+			end,
+		},
+		{
+			Name = "[Fps] One Tap",
+			PlaceId = 90568084448279,
+			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/SAVE_20261129_041849.jpg",
 			GradientStart = Color3.fromRGB(130, 145, 255),
 			GradientEnd = Color3.fromRGB(24, 28, 54),
 			OnRun = function()
-				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/MM2"))()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/One%20Tap"))()
 			end,
 		},
 	},
@@ -102,8 +110,8 @@ local function destroyLoader()
 end
 
 local isExecutingScript = false
-local function executeScriptCallback(callbackFn, labelName, buttonRef)
-	if isExecutingScript or typeof(callbackFn) ~= "function" then
+local function executeGameScript(gameInfo, buttonRef)
+	if isExecutingScript or not gameInfo or typeof(gameInfo.OnRun) ~= "function" then
 		return
 	end
 	isExecutingScript = true
@@ -113,11 +121,11 @@ local function executeScriptCallback(callbackFn, labelName, buttonRef)
 	end
 
 	task.spawn(function()
-		local ok, err = pcall(callbackFn)
+		local ok, err = pcall(gameInfo.OnRun)
 		if ok then
 			destroyLoader()
 		else
-			warn("[" .. Config.FolderName .. "] Script error for " .. tostring(labelName) .. ": " .. tostring(err))
+			warn("[" .. Config.FolderName .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. tostring(err))
 			if buttonRef and buttonRef.Parent then
 				buttonRef.Text = "Error"
 				task.wait(1.5)
@@ -306,15 +314,11 @@ for i, gameInfo in ipairs(Config.Games) do
 	GameTitle.TextTruncate = Enum.TextTruncate.AtEnd
 	GameTitle.Parent = Card
 
-	local placeLabelText = (gameInfo.PlaceId == 0)
-		and "• All Games (Universal)"
-		or ("• Place " .. tostring(gameInfo.PlaceId))
-
 	local PlaceTag = Instance.new("TextLabel")
 	PlaceTag.Size = UDim2.new(1, -80, 0, 18)
 	PlaceTag.Position = UDim2.fromOffset(70, 38)
 	PlaceTag.BackgroundTransparency = 1
-	PlaceTag.Text = placeLabelText
+	PlaceTag.Text = "• Place " .. tostring(gameInfo.PlaceId)
 	PlaceTag.TextColor3 = Color3.fromRGB(235, 238, 245)
 	PlaceTag.TextSize = 12
 	PlaceTag.Font = Enum.Font.GothamMedium
@@ -338,7 +342,7 @@ for i, gameInfo in ipairs(Config.Games) do
 	RunCorner.Parent = RunButton
 
 	RunButton.MouseButton1Click:Connect(function()
-		executeScriptCallback(gameInfo.OnRun, gameInfo.Name, RunButton)
+		executeGameScript(gameInfo, RunButton)
 	end)
 end
 
@@ -435,17 +439,14 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 	end
 end)
 
--- Automatically execute on any game when enabled
-if Config.AutoRunAnyGame then
-	local activeCallback = Config.DefaultScript
+-- Automatically run ONLY if current game PlaceId matches one of Config.Games
+if Config.AutoRunMatchedPlace then
 	for _, gameInfo in ipairs(Config.Games) do
-		if gameInfo.PlaceId == game.PlaceId and typeof(gameInfo.OnRun) == "function" then
-			activeCallback = gameInfo.OnRun
+		if gameInfo.PlaceId == CurrentPlaceId then
+			task.defer(function()
+				executeGameScript(gameInfo, nil)
+			end)
 			break
 		end
 	end
-
-	task.defer(function()
-		executeScriptCallback(activeCallback, "All Games", nil)
-	end)
 end
