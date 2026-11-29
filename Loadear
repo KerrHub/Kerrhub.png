@@ -17,8 +17,6 @@ local Config = {
 	SubtitleColor = Color3.fromRGB(148, 154, 168),
 	DiscordName = "gg",
 	DiscordLink = "https://discord.gg/QxRKp9wNeE",
-	MinPanelSize = Vector2.new(560, 340),
-	MaxPanelSize = Vector2.new(1120, 720),
 	AutoRunMatchedPlace = true, -- Only auto-runs if current PlaceId matches a configured game
 	KickOnWrongGame = true, -- Automatically kicks player if running on an unsupported/other game
 	KickMessage = "[Kerr hub] This script is not supported in this game. You have been kicked.",
@@ -76,7 +74,6 @@ local function kickWrongGame()
 end
 
 local hasMatchedGame, matchedGame = isPlaceSupported(CurrentPlaceId)
-local willAutoRun = (Config.AutoRunMatchedPlace and hasMatchedGame and matchedGame ~= nil)
 
 -- Safe folder creation helper
 local function ensureHubFolder()
@@ -124,16 +121,7 @@ local function getGuiParent()
 		return CoreGui
 	end)
 	if okCore and core then
-		local testOk = pcall(function()
-			local _ = core:GetChildren()
-		end)
-		if testOk then
-			return core
-		end
-	end
-	local playerGui = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	if playerGui then
-		return playerGui
+		return core
 	end
 	return LocalPlayer:WaitForChild("PlayerGui")
 end
@@ -149,15 +137,9 @@ local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "KerrHubLoaderUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
-ScreenGui.Enabled = true
+ScreenGui.Enabled = not (Config.AutoRunMatchedPlace and hasMatchedGame)
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-
-local attached = pcall(function()
-	ScreenGui.Parent = parentGui
-end)
-if not attached or not ScreenGui.Parent then
-	ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
-end
+ScreenGui.Parent = parentGui
 
 local function destroyLoader()
 	if ScreenGui and ScreenGui.Parent then
@@ -313,18 +295,6 @@ local function Notify(titleText, messageText, duration)
 	end)
 end
 
--- Main Window (Resizable + Draggable)
-local MainFrame = Instance.new("Frame")
-MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.fromOffset(820, 480)
-MainFrame.Position = UDim2.new(0.5, -410, 0.5, -240)
-MainFrame.BackgroundColor3 = Color3.fromRGB(18, 19, 23)
-MainFrame.BorderSizePixel = 0
-MainFrame.Active = true
-MainFrame.Visible = not willAutoRun
-MainFrame.ZIndex = 10
-MainFrame.Parent = ScreenGui
-
 local isExecutingScript = false
 local function executeGameScript(gameInfo, buttonRef)
 	if isExecutingScript or not gameInfo or typeof(gameInfo.OnRun) ~= "function" then
@@ -350,7 +320,6 @@ local function executeGameScript(gameInfo, buttonRef)
 		else
 			warn("[" .. Config.FolderName .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. tostring(err))
 			ScreenGui.Enabled = true
-			MainFrame.Visible = true
 			Notify(Config.HubName, "Failed to load " .. tostring(gameInfo.Name), 3.5)
 			if buttonRef and buttonRef.Parent then
 				buttonRef.Text = "Error"
@@ -363,6 +332,16 @@ local function executeGameScript(gameInfo, buttonRef)
 		end
 	end)
 end
+
+-- Main Window (Large Size)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.fromOffset(820, 480)
+MainFrame.Position = UDim2.new(0.5, -410, 0.5, -240)
+MainFrame.BackgroundColor3 = Color3.fromRGB(18, 19, 23)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Parent = ScreenGui
 
 local MainCorner = Instance.new("UICorner")
 MainCorner.CornerRadius = UDim.new(0, 10)
@@ -703,72 +682,6 @@ end
 
 SearchInput:GetPropertyChangedSignal("Text"):Connect(applySearchFilter)
 
--- Bottom-Right Corner Resize Handle (Increase / Decrease Panel Size)
-local ResizeHandle = Instance.new("TextButton")
-ResizeHandle.Name = "ResizeHandle"
-ResizeHandle.Size = UDim2.fromOffset(22, 22)
-ResizeHandle.Position = UDim2.new(1, -22, 1, -22)
-ResizeHandle.BackgroundColor3 = Color3.fromRGB(34, 37, 46)
-ResizeHandle.BorderSizePixel = 0
-ResizeHandle.Text = "⤡"
-ResizeHandle.TextColor3 = Color3.fromRGB(165, 175, 205)
-ResizeHandle.TextSize = 12
-ResizeHandle.Font = Enum.Font.GothamBold
-ResizeHandle.AutoButtonColor = false
-ResizeHandle.ZIndex = 25
-ResizeHandle.Parent = MainFrame
-
-local ResizeCorner = Instance.new("UICorner")
-ResizeCorner.CornerRadius = UDim.new(0, 6)
-ResizeCorner.Parent = ResizeHandle
-
-local ResizeStroke = Instance.new("UIStroke")
-ResizeStroke.Color = Color3.fromRGB(68, 74, 92)
-ResizeStroke.Thickness = 1
-ResizeStroke.Parent = ResizeHandle
-
-local isResizing = false
-do
-	local resizeInput = nil
-	local resizeStart = nil
-	local startSize = nil
-
-	ResizeHandle.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-			isResizing = true
-			resizeInput = input
-			resizeStart = input.Position
-			startSize = Vector2.new(MainFrame.Size.X.Offset, MainFrame.Size.Y.Offset)
-		end
-	end)
-
-	ResizeHandle.InputChanged:Connect(function(input)
-		if isResizing and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
-			resizeInput = input
-		end
-	end)
-
-	UserInputService.InputChanged:Connect(function(input)
-		if isResizing and input == resizeInput and resizeStart and startSize then
-			local delta = input.Position - resizeStart
-			local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
-			local maxW = math.min(Config.MaxPanelSize.X, math.max(Config.MinPanelSize.X, viewport.X - 24))
-			local maxH = math.min(Config.MaxPanelSize.Y, math.max(Config.MinPanelSize.Y, viewport.Y - 24))
-
-			local newW = math.clamp(startSize.X + delta.X, Config.MinPanelSize.X, maxW)
-			local newH = math.clamp(startSize.Y + delta.Y, Config.MinPanelSize.Y, maxH)
-			MainFrame.Size = UDim2.fromOffset(newW, newH)
-		end
-	end)
-
-	UserInputService.InputEnded:Connect(function(input)
-		if isResizing and input == resizeInput then
-			isResizing = false
-			resizeInput = nil
-		end
-	end)
-end
-
 -- Helper to make any GUI element draggable anywhere on screen (Touch + Mouse)
 local function makeDraggable(targetFrame, onTap)
 	local dragging = false
@@ -779,9 +692,6 @@ local function makeDraggable(targetFrame, onTap)
 	local TAP_THRESHOLD = 6
 
 	targetFrame.InputBegan:Connect(function(input)
-		if isResizing then
-			return
-		end
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
 			if not dragging then
 				dragging = true
@@ -794,7 +704,7 @@ local function makeDraggable(targetFrame, onTap)
 	end)
 
 	targetFrame.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType.MouseMovement) then
+		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
 			activeInput = input
 		end
 	end)
@@ -835,8 +745,7 @@ FloatingToggle.Image = ResolvedBrandLogo
 FloatingToggle.ScaleType = Enum.ScaleType.Crop
 FloatingToggle.AutoButtonColor = false
 FloatingToggle.Active = true
-FloatingToggle.Visible = not willAutoRun
-FloatingToggle.ZIndex = 30
+FloatingToggle.ZIndex = 20
 FloatingToggle.Parent = ScreenGui
 
 local ToggleCorner = Instance.new("UICorner")
@@ -849,7 +758,6 @@ ToggleStroke.Thickness = 1.5
 ToggleStroke.Parent = FloatingToggle
 
 local function setHubVisible(state)
-	ScreenGui.Enabled = true
 	MainFrame.Visible = state
 	local strokeColor = state and Color3.fromRGB(130, 145, 255) or Color3.fromRGB(70, 74, 88)
 	TweenService:Create(ToggleStroke, TweenInfo.new(0.18), { Color = strokeColor }):Play()
@@ -868,9 +776,8 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 end)
 
 -- Execute immediately without showing loader UI when PlaceId matches
-if willAutoRun then
+if Config.AutoRunMatchedPlace and hasMatchedGame and matchedGame then
 	executeGameScript(matchedGame, nil)
-else
-	setHubVisible(true)
+elseif ScreenGui.Enabled then
 	Notify(Config.HubName, "No auto-script for current place. Pick an available game.", 3.5)
 end
