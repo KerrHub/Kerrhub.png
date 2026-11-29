@@ -12,6 +12,7 @@ local Config = {
 	FolderName = "Kerr hub",
 	HubName = "Kerr hub",
 	Subtitle = "script loader",
+	PanelSize = UDim2.fromOffset(820, 480),
 	TitleFont = Enum.Font.GothamBoldItalic,
 	TitleColor = Color3.fromRGB(232, 236, 244),
 	SubtitleColor = Color3.fromRGB(148, 154, 168),
@@ -333,12 +334,15 @@ local function executeGameScript(gameInfo, buttonRef)
 	end)
 end
 
--- Main Window (Large Size)
+-- Main Window (Configurable Large Panel Size)
+local panelW = Config.PanelSize.X.Offset > 0 and Config.PanelSize.X.Offset or 820
+local panelH = Config.PanelSize.Y.Offset > 0 and Config.PanelSize.Y.Offset or 480
+
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.fromOffset(820, 480)
-MainFrame.Position = UDim2.new(0.5, -410, 0.5, -240)
-MainFrame.BackgroundColor3 = Color3.fromRGB(18, 19, 23)
+MainFrame.Size = UDim2.fromOffset(panelW, panelH)
+MainFrame.Position = UDim2.new(0.5, -math.floor(panelW / 2), 0.5, -math.floor(panelH / 2))
+MainFrame.BackgroundColor3 = Color3.fromRGB(28, 30, 35)
 MainFrame.BorderSizePixel = 0
 MainFrame.Active = true
 MainFrame.Parent = ScreenGui
@@ -348,7 +352,7 @@ MainCorner.CornerRadius = UDim.new(0, 10)
 MainCorner.Parent = MainFrame
 
 local MainStroke = Instance.new("UIStroke")
-MainStroke.Color = Color3.fromRGB(38, 40, 48)
+MainStroke.Color = Color3.fromRGB(48, 51, 59)
 MainStroke.Thickness = 1
 MainStroke.Parent = MainFrame
 
@@ -356,7 +360,7 @@ MainStroke.Parent = MainFrame
 local Sidebar = Instance.new("Frame")
 Sidebar.Name = "Sidebar"
 Sidebar.Size = UDim2.new(0, 190, 1, 0)
-Sidebar.BackgroundColor3 = Color3.fromRGB(22, 23, 28)
+Sidebar.BackgroundColor3 = Color3.fromRGB(24, 26, 30)
 Sidebar.BorderSizePixel = 0
 Sidebar.Parent = MainFrame
 
@@ -369,7 +373,7 @@ local BrandLogo = Instance.new("ImageLabel")
 BrandLogo.Name = "BrandLogo"
 BrandLogo.Size = UDim2.fromOffset(40, 40)
 BrandLogo.Position = UDim2.fromOffset(14, 14)
-BrandLogo.BackgroundColor3 = Color3.fromRGB(30, 32, 38)
+BrandLogo.BackgroundColor3 = Color3.fromRGB(34, 37, 43)
 BrandLogo.BorderSizePixel = 0
 BrandLogo.Image = ResolvedBrandLogo
 BrandLogo.ScaleType = Enum.ScaleType.Crop
@@ -405,7 +409,7 @@ SubtitleLabel.Parent = Sidebar
 local ScriptsTab = Instance.new("TextButton")
 ScriptsTab.Size = UDim2.new(1, -18, 0, 34)
 ScriptsTab.Position = UDim2.fromOffset(9, 76)
-ScriptsTab.BackgroundColor3 = Color3.fromRGB(34, 36, 44)
+ScriptsTab.BackgroundColor3 = Color3.fromRGB(38, 41, 48)
 ScriptsTab.Text = "  Scripts"
 ScriptsTab.TextColor3 = Color3.fromRGB(245, 246, 250)
 ScriptsTab.TextSize = 13
@@ -418,75 +422,65 @@ local TabCorner = Instance.new("UICorner")
 TabCorner.CornerRadius = UDim.new(0, 6)
 TabCorner.Parent = ScriptsTab
 
--- Right Content Area
-local ContentArea = Instance.new("ScrollingFrame")
-ContentArea.Name = "ContentArea"
-ContentArea.Size = UDim2.new(1, -208, 1, -28)
-ContentArea.Position = UDim2.fromOffset(198, 14)
-ContentArea.BackgroundTransparency = 1
-ContentArea.ScrollBarThickness = 4
-ContentArea.CanvasSize = UDim2.new(0, 0, 0, 0)
-ContentArea.AutomaticCanvasSize = Enum.AutomaticSize.Y
-ContentArea.Parent = MainFrame
+-- Right Pane Container (Top Toolbar + Thin Divider + Content)
+local RightPane = Instance.new("Frame")
+RightPane.Name = "RightPane"
+RightPane.Size = UDim2.new(1, -190, 1, 0)
+RightPane.Position = UDim2.fromOffset(190, 0)
+RightPane.BackgroundTransparency = 1
+RightPane.Parent = MainFrame
 
-local ContentLayout = Instance.new("UIListLayout")
-ContentLayout.Padding = UDim.new(0, 12)
-ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
-ContentLayout.Parent = ContentArea
+-- Top-Right Toolbar matching reference header (Search Icon + Expandable Search Input + Glowing "gg" Pill + Min/Close)
+local TopToolbar = Instance.new("Frame")
+TopToolbar.Name = "TopToolbar"
+TopToolbar.Size = UDim2.new(1, -24, 0, 42)
+TopToolbar.Position = UDim2.fromOffset(12, 8)
+TopToolbar.BackgroundTransparency = 1
+TopToolbar.Parent = RightPane
 
--- Top Header Bar: Search Bar (Left) + Glowing Round "gg" Pill (Right Corner)
-local TopBar = Instance.new("Frame")
-TopBar.Name = "TopBar"
-TopBar.Size = UDim2.new(1, -6, 0, 34)
-TopBar.BackgroundTransparency = 1
-TopBar.LayoutOrder = 0
-TopBar.Parent = ContentArea
+local TopDivider = Instance.new("Frame")
+TopDivider.Name = "TopDivider"
+TopDivider.Size = UDim2.new(1, -24, 0, 1)
+TopDivider.Position = UDim2.fromOffset(12, 54)
+TopDivider.BackgroundColor3 = Color3.fromRGB(58, 62, 72)
+TopDivider.BorderSizePixel = 0
+TopDivider.Parent = RightPane
 
-local SearchBoxFrame = Instance.new("Frame")
-SearchBoxFrame.Name = "SearchBoxFrame"
-SearchBoxFrame.Size = UDim2.new(1, -124, 1, 0)
-SearchBoxFrame.Position = UDim2.fromOffset(0, 0)
-SearchBoxFrame.BackgroundColor3 = Color3.fromRGB(26, 28, 34)
-SearchBoxFrame.BorderSizePixel = 0
-SearchBoxFrame.Parent = TopBar
+local CloseTopBtn = Instance.new("TextButton")
+CloseTopBtn.Name = "CloseTopBtn"
+CloseTopBtn.Size = UDim2.fromOffset(24, 24)
+CloseTopBtn.Position = UDim2.new(1, -24, 0.5, -12)
+CloseTopBtn.BackgroundTransparency = 1
+CloseTopBtn.Text = "×"
+CloseTopBtn.TextColor3 = Color3.fromRGB(145, 150, 162)
+CloseTopBtn.TextSize = 16
+CloseTopBtn.Font = Enum.Font.GothamBold
+CloseTopBtn.Parent = TopToolbar
 
-local SearchCorner = Instance.new("UICorner")
-SearchCorner.CornerRadius = UDim.new(0, 8)
-SearchCorner.Parent = SearchBoxFrame
-
-local SearchStroke = Instance.new("UIStroke")
-SearchStroke.Color = Color3.fromRGB(44, 47, 56)
-SearchStroke.Thickness = 1
-SearchStroke.Parent = SearchBoxFrame
-
-local SearchInput = Instance.new("TextBox")
-SearchInput.Name = "SearchInput"
-SearchInput.Size = UDim2.new(1, -20, 1, 0)
-SearchInput.Position = UDim2.fromOffset(10, 0)
-SearchInput.BackgroundTransparency = 1
-SearchInput.Text = ""
-SearchInput.PlaceholderText = "Search game or PlaceId..."
-SearchInput.PlaceholderColor3 = Color3.fromRGB(125, 130, 145)
-SearchInput.TextColor3 = Color3.fromRGB(240, 242, 248)
-SearchInput.TextSize = 12
-SearchInput.Font = Enum.Font.Gotham
-SearchInput.TextXAlignment = Enum.TextXAlignment.Left
-SearchInput.ClearTextOnFocus = false
-SearchInput.Parent = SearchBoxFrame
+local MinTopBtn = Instance.new("TextButton")
+MinTopBtn.Name = "MinTopBtn"
+MinTopBtn.Size = UDim2.fromOffset(24, 24)
+MinTopBtn.Position = UDim2.new(1, -50, 0.5, -12)
+MinTopBtn.BackgroundTransparency = 1
+MinTopBtn.Text = "−"
+MinTopBtn.TextColor3 = Color3.fromRGB(145, 150, 162)
+MinTopBtn.TextSize = 16
+MinTopBtn.Font = Enum.Font.GothamBold
+MinTopBtn.Parent = TopToolbar
 
 -- Right-Corner Compact Round Glowing Pill ("gg")
 local DiscordPill = Instance.new("TextButton")
 DiscordPill.Name = "DiscordPill"
-DiscordPill.Size = UDim2.fromOffset(112, 32)
-DiscordPill.Position = UDim2.new(1, -112, 0.5, -16)
-DiscordPill.BackgroundColor3 = Color3.fromRGB(26, 29, 44)
+DiscordPill.Size = UDim2.fromOffset(78, 28)
+DiscordPill.Position = UDim2.new(1, -134, 0.5, -14)
+DiscordPill.BackgroundColor3 = Color3.fromRGB(28, 32, 48)
 DiscordPill.BorderSizePixel = 0
 DiscordPill.Text = Config.DiscordName
 DiscordPill.TextColor3 = Color3.fromRGB(215, 226, 255)
-DiscordPill.TextSize = 13
+DiscordPill.TextSize = 12
 DiscordPill.Font = Enum.Font.GothamBold
 DiscordPill.AutoButtonColor = false
-DiscordPill.Parent = TopBar
+DiscordPill.Parent = TopToolbar
 
 local PillCorner = Instance.new("UICorner")
 PillCorner.CornerRadius = UDim.new(1, 0)
@@ -543,6 +537,71 @@ DiscordPill.MouseButton1Click:Connect(function()
 	end
 end)
 
+-- Sleek Search Bar + Magnifying Icon Button (Right-aligned like reference top bar)
+local SearchContainer = Instance.new("Frame")
+SearchContainer.Name = "SearchContainer"
+SearchContainer.Size = UDim2.fromOffset(196, 28)
+SearchContainer.Position = UDim2.new(1, -338, 0.5, -14)
+SearchContainer.BackgroundColor3 = Color3.fromRGB(35, 38, 45)
+SearchContainer.BorderSizePixel = 0
+SearchContainer.ClipsDescendants = true
+SearchContainer.Parent = TopToolbar
+
+local SearchCorner = Instance.new("UICorner")
+SearchCorner.CornerRadius = UDim.new(0, 7)
+SearchCorner.Parent = SearchContainer
+
+local SearchStroke = Instance.new("UIStroke")
+SearchStroke.Color = Color3.fromRGB(56, 60, 70)
+SearchStroke.Thickness = 1
+SearchStroke.Parent = SearchContainer
+
+local SearchIconBtn = Instance.new("TextButton")
+SearchIconBtn.Name = "SearchIconBtn"
+SearchIconBtn.Size = UDim2.fromOffset(26, 28)
+SearchIconBtn.Position = UDim2.fromOffset(2, 0)
+SearchIconBtn.BackgroundTransparency = 1
+SearchIconBtn.Text = "⌕"
+SearchIconBtn.TextColor3 = Color3.fromRGB(165, 170, 185)
+SearchIconBtn.TextSize = 15
+SearchIconBtn.Font = Enum.Font.GothamBold
+SearchIconBtn.Parent = SearchContainer
+
+local SearchInput = Instance.new("TextBox")
+SearchInput.Name = "SearchInput"
+SearchInput.Size = UDim2.new(1, -34, 1, 0)
+SearchInput.Position = UDim2.fromOffset(30, 0)
+SearchInput.BackgroundTransparency = 1
+SearchInput.Text = ""
+SearchInput.PlaceholderText = "Search game..."
+SearchInput.PlaceholderColor3 = Color3.fromRGB(125, 130, 145)
+SearchInput.TextColor3 = Color3.fromRGB(240, 242, 248)
+SearchInput.TextSize = 12
+SearchInput.Font = Enum.Font.Gotham
+SearchInput.TextXAlignment = Enum.TextXAlignment.Left
+SearchInput.ClearTextOnFocus = false
+SearchInput.Parent = SearchContainer
+
+SearchIconBtn.MouseButton1Click:Connect(function()
+	SearchInput:CaptureFocus()
+end)
+
+-- Right Content Area
+local ContentArea = Instance.new("ScrollingFrame")
+ContentArea.Name = "ContentArea"
+ContentArea.Size = UDim2.new(1, -24, 1, -66)
+ContentArea.Position = UDim2.fromOffset(12, 62)
+ContentArea.BackgroundTransparency = 1
+ContentArea.ScrollBarThickness = 4
+ContentArea.CanvasSize = UDim2.new(0, 0, 0, 0)
+ContentArea.AutomaticCanvasSize = Enum.AutomaticSize.Y
+ContentArea.Parent = RightPane
+
+local ContentLayout = Instance.new("UIListLayout")
+ContentLayout.Padding = UDim.new(0, 12)
+ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+ContentLayout.Parent = ContentArea
+
 -- Section Header (shows count of available games)
 local SectionLabel = Instance.new("TextLabel")
 SectionLabel.Size = UDim2.new(1, -6, 0, 22)
@@ -575,7 +634,7 @@ local CardEntries = {}
 for i, gameInfo in ipairs(Config.Games) do
 	local Card = Instance.new("Frame")
 	Card.Name = gameInfo.Name
-	Card.BackgroundColor3 = Color3.fromRGB(30, 32, 38)
+	Card.BackgroundColor3 = Color3.fromRGB(36, 39, 46)
 	Card.BorderSizePixel = 0
 	Card.LayoutOrder = i
 	Card.ClipsDescendants = true
@@ -739,7 +798,7 @@ local FloatingToggle = Instance.new("ImageButton")
 FloatingToggle.Name = "FloatingToggle"
 FloatingToggle.Size = UDim2.fromOffset(52, 52)
 FloatingToggle.Position = UDim2.new(0, 20, 0.5, -26)
-FloatingToggle.BackgroundColor3 = Color3.fromRGB(22, 23, 28)
+FloatingToggle.BackgroundColor3 = Color3.fromRGB(24, 26, 30)
 FloatingToggle.BorderSizePixel = 0
 FloatingToggle.Image = ResolvedBrandLogo
 FloatingToggle.ScaleType = Enum.ScaleType.Crop
@@ -762,6 +821,14 @@ local function setHubVisible(state)
 	local strokeColor = state and Color3.fromRGB(130, 145, 255) or Color3.fromRGB(70, 74, 88)
 	TweenService:Create(ToggleStroke, TweenInfo.new(0.18), { Color = strokeColor }):Play()
 end
+
+MinTopBtn.MouseButton1Click:Connect(function()
+	setHubVisible(false)
+end)
+
+CloseTopBtn.MouseButton1Click:Connect(function()
+	setHubVisible(false)
+end)
 
 makeDraggable(MainFrame, nil)
 makeDraggable(FloatingToggle, function()
