@@ -12,8 +12,6 @@ local Config = {
 	FolderName = "Kerr hub",
 	HubName = "Kerr hub",
 	Subtitle = "script loader",
-	DiscordName = "gg",
-	DiscordLink = "https://discord.gg/QxRKp9wNeE",
 	AutoRunMatchedPlace = true, -- Only auto-runs if current PlaceId matches a configured game
 	KickOnWrongGame = true, -- Automatically kicks player if running on an unsupported/other game
 	KickMessage = "[Kerr hub] This script is not supported in this game. You have been kicked.",
@@ -144,169 +142,6 @@ local function destroyLoader()
 	end
 end
 
--- Toast Notification Card (matches reference card with icon box, message, action & progress bar)
-local notifyToken = 0
-local NotifyCard = Instance.new("Frame")
-NotifyCard.Name = "NotifyCard"
-NotifyCard.Size = UDim2.fromOffset(312, 82)
-NotifyCard.Position = UDim2.new(0.5, -156, 0, -96)
-NotifyCard.BackgroundColor3 = Color3.fromRGB(24, 26, 31)
-NotifyCard.BorderSizePixel = 0
-NotifyCard.Visible = false
-NotifyCard.ZIndex = 50
-NotifyCard.Parent = ScreenGui
-
-local NotifyCorner = Instance.new("UICorner")
-NotifyCorner.CornerRadius = UDim.new(0, 12)
-NotifyCorner.Parent = NotifyCard
-
-local NotifyStroke = Instance.new("UIStroke")
-NotifyStroke.Color = Color3.fromRGB(46, 50, 58)
-NotifyStroke.Thickness = 1
-NotifyStroke.Parent = NotifyCard
-
-local NotifyIconBox = Instance.new("Frame")
-NotifyIconBox.Size = UDim2.fromOffset(42, 42)
-NotifyIconBox.Position = UDim2.fromOffset(12, 14)
-NotifyIconBox.BackgroundColor3 = Color3.fromRGB(34, 37, 44)
-NotifyIconBox.BorderSizePixel = 0
-NotifyIconBox.ZIndex = 51
-NotifyIconBox.Parent = NotifyCard
-
-local NotifyIconCorner = Instance.new("UICorner")
-NotifyIconCorner.CornerRadius = UDim.new(0, 8)
-NotifyIconCorner.Parent = NotifyIconBox
-
-local NotifyIconStroke = Instance.new("UIStroke")
-NotifyIconStroke.Color = Color3.fromRGB(56, 60, 70)
-NotifyIconStroke.Thickness = 1
-NotifyIconStroke.Parent = NotifyIconBox
-
-local NotifyWarnSymbol = Instance.new("TextLabel")
-NotifyWarnSymbol.Size = UDim2.fromScale(1, 1)
-NotifyWarnSymbol.BackgroundTransparency = 1
-NotifyWarnSymbol.Text = "⚠"
-NotifyWarnSymbol.TextColor3 = Color3.fromRGB(168, 174, 188)
-NotifyWarnSymbol.TextSize = 18
-NotifyWarnSymbol.Font = Enum.Font.GothamBold
-NotifyWarnSymbol.ZIndex = 52
-NotifyWarnSymbol.Parent = NotifyIconBox
-
-local NotifyTitle = Instance.new("TextLabel")
-NotifyTitle.Size = UDim2.new(1, -110, 0, 18)
-NotifyTitle.Position = UDim2.fromOffset(64, 11)
-NotifyTitle.BackgroundTransparency = 1
-NotifyTitle.Text = Config.HubName
-NotifyTitle.TextColor3 = Color3.fromRGB(242, 245, 250)
-NotifyTitle.TextSize = 13
-NotifyTitle.Font = Enum.Font.GothamBold
-NotifyTitle.TextXAlignment = Enum.TextXAlignment.Left
-NotifyTitle.TextTruncate = Enum.TextTruncate.AtEnd
-NotifyTitle.ZIndex = 51
-NotifyTitle.Parent = NotifyCard
-
-local NotifyMessage = Instance.new("TextLabel")
-NotifyMessage.Size = UDim2.new(1, -110, 0, 34)
-NotifyMessage.Position = UDim2.fromOffset(64, 29)
-NotifyMessage.BackgroundTransparency = 1
-NotifyMessage.Text = ""
-NotifyMessage.TextColor3 = Color3.fromRGB(172, 177, 190)
-NotifyMessage.TextSize = 11
-NotifyMessage.Font = Enum.Font.Gotham
-NotifyMessage.TextXAlignment = Enum.TextXAlignment.Left
-NotifyMessage.TextYAlignment = Enum.TextYAlignment.Top
-NotifyMessage.TextWrapped = true
-NotifyMessage.ZIndex = 51
-NotifyMessage.Parent = NotifyCard
-
-local NotifyCheckBtn = Instance.new("TextButton")
-NotifyCheckBtn.Size = UDim2.fromOffset(20, 20)
-NotifyCheckBtn.Position = UDim2.new(1, -46, 0, 10)
-NotifyCheckBtn.BackgroundTransparency = 1
-NotifyCheckBtn.Text = "✓"
-NotifyCheckBtn.TextColor3 = Color3.fromRGB(155, 160, 174)
-NotifyCheckBtn.TextSize = 12
-NotifyCheckBtn.Font = Enum.Font.GothamBold
-NotifyCheckBtn.ZIndex = 52
-NotifyCheckBtn.Parent = NotifyCard
-
-local NotifyCloseBtn = Instance.new("TextButton")
-NotifyCloseBtn.Size = UDim2.fromOffset(20, 20)
-NotifyCloseBtn.Position = UDim2.new(1, -24, 0, 10)
-NotifyCloseBtn.BackgroundTransparency = 1
-NotifyCloseBtn.Text = "×"
-NotifyCloseBtn.TextColor3 = Color3.fromRGB(155, 160, 174)
-NotifyCloseBtn.TextSize = 14
-NotifyCloseBtn.Font = Enum.Font.GothamBold
-NotifyCloseBtn.ZIndex = 52
-NotifyCloseBtn.Parent = NotifyCard
-
-local NotifyTrack = Instance.new("Frame")
-NotifyTrack.Size = UDim2.new(1, -24, 0, 3)
-NotifyTrack.Position = UDim2.new(0, 12, 1, -10)
-NotifyTrack.BackgroundColor3 = Color3.fromRGB(44, 48, 56)
-NotifyTrack.BorderSizePixel = 0
-NotifyTrack.ZIndex = 51
-NotifyTrack.Parent = NotifyCard
-
-local NotifyTrackCorner = Instance.new("UICorner")
-NotifyTrackCorner.CornerRadius = UDim.new(1, 0)
-NotifyTrackCorner.Parent = NotifyTrack
-
-local NotifyFill = Instance.new("Frame")
-NotifyFill.Size = UDim2.fromScale(1, 1)
-NotifyFill.BackgroundColor3 = Color3.fromRGB(130, 145, 255)
-NotifyFill.BorderSizePixel = 0
-NotifyFill.ZIndex = 52
-NotifyFill.Parent = NotifyTrack
-
-local NotifyFillCorner = Instance.new("UICorner")
-NotifyFillCorner.CornerRadius = UDim.new(1, 0)
-NotifyFillCorner.Parent = NotifyFill
-
-local function hideNotify()
-	notifyToken += 1
-	local slideOut = TweenService:Create(NotifyCard, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-		Position = UDim2.new(0.5, -156, 0, -96),
-	})
-	slideOut:Play()
-	slideOut.Completed:Connect(function()
-		if NotifyCard and NotifyCard.Position.Y.Offset <= -90 then
-			NotifyCard.Visible = false
-		end
-	end)
-end
-
-local function showNotify(messageText, durationSeconds, symbolText)
-	local duration = durationSeconds or 3.2
-	notifyToken += 1
-	local currentToken = notifyToken
-
-	NotifyMessage.Text = tostring(messageText or "")
-	NotifyWarnSymbol.Text = symbolText or "⚠"
-	NotifyFill.Size = UDim2.fromScale(1, 1)
-	NotifyCard.Position = UDim2.new(0.5, -156, 0, -96)
-	NotifyCard.Visible = true
-
-	TweenService:Create(NotifyCard, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Position = UDim2.new(0.5, -156, 0, 18),
-	}):Play()
-
-	local barTween = TweenService:Create(NotifyFill, TweenInfo.new(duration, Enum.EasingStyle.Linear), {
-		Size = UDim2.fromScale(0, 1),
-	})
-	barTween:Play()
-
-	task.delay(duration, function()
-		if notifyToken == currentToken and NotifyCard and NotifyCard.Visible then
-			hideNotify()
-		end
-	end)
-end
-
-NotifyCheckBtn.MouseButton1Click:Connect(hideNotify)
-NotifyCloseBtn.MouseButton1Click:Connect(hideNotify)
-
 local isExecutingScript = false
 local function executeGameScript(gameInfo, buttonRef)
 	if isExecutingScript or not gameInfo or typeof(gameInfo.OnRun) ~= "function" then
@@ -332,7 +167,6 @@ local function executeGameScript(gameInfo, buttonRef)
 		else
 			warn("[" .. Config.FolderName .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. tostring(err))
 			ScreenGui.Enabled = true
-			showNotify("Failed to load " .. tostring(gameInfo.Name) .. ".", 3.2, "✕")
 			if buttonRef and buttonRef.Parent then
 				buttonRef.Text = "Error"
 				task.wait(1.5)
@@ -350,7 +184,7 @@ local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
 MainFrame.Size = UDim2.fromOffset(820, 480)
 MainFrame.Position = UDim2.new(0.5, -410, 0.5, -240)
-MainFrame.BackgroundColor3 = Color3.fromRGB(32, 34, 38)
+MainFrame.BackgroundColor3 = Color3.fromRGB(18, 19, 23)
 MainFrame.BorderSizePixel = 0
 MainFrame.Active = true
 MainFrame.Parent = ScreenGui
@@ -360,7 +194,7 @@ MainCorner.CornerRadius = UDim.new(0, 10)
 MainCorner.Parent = MainFrame
 
 local MainStroke = Instance.new("UIStroke")
-MainStroke.Color = Color3.fromRGB(54, 57, 64)
+MainStroke.Color = Color3.fromRGB(38, 40, 48)
 MainStroke.Thickness = 1
 MainStroke.Parent = MainFrame
 
@@ -368,7 +202,7 @@ MainStroke.Parent = MainFrame
 local Sidebar = Instance.new("Frame")
 Sidebar.Name = "Sidebar"
 Sidebar.Size = UDim2.new(0, 190, 1, 0)
-Sidebar.BackgroundColor3 = Color3.fromRGB(26, 28, 32)
+Sidebar.BackgroundColor3 = Color3.fromRGB(22, 23, 28)
 Sidebar.BorderSizePixel = 0
 Sidebar.Parent = MainFrame
 
@@ -381,7 +215,7 @@ local BrandLogo = Instance.new("ImageLabel")
 BrandLogo.Name = "BrandLogo"
 BrandLogo.Size = UDim2.fromOffset(40, 40)
 BrandLogo.Position = UDim2.fromOffset(14, 14)
-BrandLogo.BackgroundColor3 = Color3.fromRGB(38, 41, 47)
+BrandLogo.BackgroundColor3 = Color3.fromRGB(30, 32, 38)
 BrandLogo.BorderSizePixel = 0
 BrandLogo.Image = ResolvedBrandLogo
 BrandLogo.ScaleType = Enum.ScaleType.Crop
@@ -408,7 +242,7 @@ SubtitleLabel.Size = UDim2.new(1, -68, 0, 16)
 SubtitleLabel.Position = UDim2.fromOffset(62, 36)
 SubtitleLabel.BackgroundTransparency = 1
 SubtitleLabel.Text = Config.Subtitle
-SubtitleLabel.TextColor3 = Color3.fromRGB(145, 150, 162)
+SubtitleLabel.TextColor3 = Color3.fromRGB(135, 140, 152)
 SubtitleLabel.TextSize = 11
 SubtitleLabel.Font = Enum.Font.Gotham
 SubtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -417,7 +251,7 @@ SubtitleLabel.Parent = Sidebar
 local ScriptsTab = Instance.new("TextButton")
 ScriptsTab.Size = UDim2.new(1, -18, 0, 34)
 ScriptsTab.Position = UDim2.fromOffset(9, 76)
-ScriptsTab.BackgroundColor3 = Color3.fromRGB(42, 45, 52)
+ScriptsTab.BackgroundColor3 = Color3.fromRGB(34, 36, 44)
 ScriptsTab.Text = "  Scripts"
 ScriptsTab.TextColor3 = Color3.fromRGB(245, 246, 250)
 ScriptsTab.TextSize = 13
@@ -430,95 +264,11 @@ local TabCorner = Instance.new("UICorner")
 TabCorner.CornerRadius = UDim.new(0, 6)
 TabCorner.Parent = ScriptsTab
 
--- Right Header Strip with Search & Window Action Icons (matches second image)
-local PanelHeader = Instance.new("Frame")
-PanelHeader.Name = "PanelHeader"
-PanelHeader.Size = UDim2.new(1, -190, 0, 42)
-PanelHeader.Position = UDim2.fromOffset(190, 0)
-PanelHeader.BackgroundTransparency = 1
-PanelHeader.Parent = MainFrame
-
-local SearchBox = Instance.new("TextBox")
-SearchBox.Name = "SearchBox"
-SearchBox.Size = UDim2.fromOffset(190, 26)
-SearchBox.Position = UDim2.new(1, -304, 0.5, -13)
-SearchBox.BackgroundColor3 = Color3.fromRGB(24, 26, 30)
-SearchBox.BorderSizePixel = 0
-SearchBox.Text = ""
-SearchBox.PlaceholderText = "Search game or ID..."
-SearchBox.PlaceholderColor3 = Color3.fromRGB(130, 136, 148)
-SearchBox.TextColor3 = Color3.fromRGB(242, 244, 248)
-SearchBox.TextSize = 12
-SearchBox.Font = Enum.Font.Gotham
-SearchBox.ClearTextOnFocus = false
-SearchBox.Visible = false
-SearchBox.Parent = PanelHeader
-
-local SearchCorner = Instance.new("UICorner")
-SearchCorner.CornerRadius = UDim.new(0, 6)
-SearchCorner.Parent = SearchBox
-
-local SearchStroke = Instance.new("UIStroke")
-SearchStroke.Color = Color3.fromRGB(66, 70, 80)
-SearchStroke.Thickness = 1
-SearchStroke.Parent = SearchBox
-
-local SearchToggleBtn = Instance.new("TextButton")
-SearchToggleBtn.Name = "SearchToggleBtn"
-SearchToggleBtn.Size = UDim2.fromOffset(26, 26)
-SearchToggleBtn.Position = UDim2.new(1, -104, 0.5, -13)
-SearchToggleBtn.BackgroundTransparency = 1
-SearchToggleBtn.Text = "🔍"
-SearchToggleBtn.TextColor3 = Color3.fromRGB(178, 184, 196)
-SearchToggleBtn.TextSize = 13
-SearchToggleBtn.Font = Enum.Font.GothamBold
-SearchToggleBtn.Parent = PanelHeader
-
-local LayersBtn = Instance.new("TextButton")
-LayersBtn.Name = "LayersBtn"
-LayersBtn.Size = UDim2.fromOffset(26, 26)
-LayersBtn.Position = UDim2.new(1, -76, 0.5, -13)
-LayersBtn.BackgroundTransparency = 1
-LayersBtn.Text = "≡"
-LayersBtn.TextColor3 = Color3.fromRGB(178, 184, 196)
-LayersBtn.TextSize = 15
-LayersBtn.Font = Enum.Font.GothamBold
-LayersBtn.Parent = PanelHeader
-
-local MinimizeBtn = Instance.new("TextButton")
-MinimizeBtn.Name = "MinimizeBtn"
-MinimizeBtn.Size = UDim2.fromOffset(26, 26)
-MinimizeBtn.Position = UDim2.new(1, -48, 0.5, -13)
-MinimizeBtn.BackgroundTransparency = 1
-MinimizeBtn.Text = "—"
-MinimizeBtn.TextColor3 = Color3.fromRGB(178, 184, 196)
-MinimizeBtn.TextSize = 13
-MinimizeBtn.Font = Enum.Font.GothamBold
-MinimizeBtn.Parent = PanelHeader
-
-local CloseBtn = Instance.new("TextButton")
-CloseBtn.Name = "CloseBtn"
-CloseBtn.Size = UDim2.fromOffset(26, 26)
-CloseBtn.Position = UDim2.new(1, -22, 0.5, -13)
-CloseBtn.BackgroundTransparency = 1
-CloseBtn.Text = "×"
-CloseBtn.TextColor3 = Color3.fromRGB(178, 184, 196)
-CloseBtn.TextSize = 16
-CloseBtn.Font = Enum.Font.GothamBold
-CloseBtn.Parent = PanelHeader
-
-local HeaderDivider = Instance.new("Frame")
-HeaderDivider.Size = UDim2.new(1, -24, 0, 1)
-HeaderDivider.Position = UDim2.new(0, 12, 1, -1)
-HeaderDivider.BackgroundColor3 = Color3.fromRGB(52, 55, 62)
-HeaderDivider.BorderSizePixel = 0
-HeaderDivider.Parent = PanelHeader
-
 -- Right Content Area
 local ContentArea = Instance.new("ScrollingFrame")
 ContentArea.Name = "ContentArea"
-ContentArea.Size = UDim2.new(1, -208, 1, -54)
-ContentArea.Position = UDim2.fromOffset(198, 46)
+ContentArea.Size = UDim2.new(1, -208, 1, -28)
+ContentArea.Position = UDim2.fromOffset(198, 14)
 ContentArea.BackgroundTransparency = 1
 ContentArea.ScrollBarThickness = 4
 ContentArea.CanvasSize = UDim2.new(0, 0, 0, 0)
@@ -530,87 +280,12 @@ ContentLayout.Padding = UDim.new(0, 12)
 ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
 ContentLayout.Parent = ContentArea
 
--- Compact Round Glowing Top Invite Pill ("gg")
-local TopBar = Instance.new("Frame")
-TopBar.Name = "TopBar"
-TopBar.Size = UDim2.new(1, -6, 0, 32)
-TopBar.BackgroundTransparency = 1
-TopBar.LayoutOrder = 0
-TopBar.Parent = ContentArea
-
-local DiscordPill = Instance.new("TextButton")
-DiscordPill.Name = "DiscordPill"
-DiscordPill.Size = UDim2.fromOffset(118, 30)
-DiscordPill.Position = UDim2.new(0, 0, 0.5, -15)
-DiscordPill.BackgroundColor3 = Color3.fromRGB(26, 29, 44)
-DiscordPill.BorderSizePixel = 0
-DiscordPill.Text = Config.DiscordName
-DiscordPill.TextColor3 = Color3.fromRGB(215, 226, 255)
-DiscordPill.TextSize = 13
-DiscordPill.Font = Enum.Font.GothamBold
-DiscordPill.AutoButtonColor = false
-DiscordPill.Parent = TopBar
-
-local PillCorner = Instance.new("UICorner")
-PillCorner.CornerRadius = UDim.new(1, 0)
-PillCorner.Parent = DiscordPill
-
-local PillGradient = Instance.new("UIGradient")
-PillGradient.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, Color3.fromRGB(98, 126, 255)),
-	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(42, 48, 82)),
-	ColorSequenceKeypoint.new(1, Color3.fromRGB(162, 114, 255)),
-})
-PillGradient.Rotation = 25
-PillGradient.Parent = DiscordPill
-
-local PillGlowStroke = Instance.new("UIStroke")
-PillGlowStroke.Color = Color3.fromRGB(145, 175, 255)
-PillGlowStroke.Thickness = 1.6
-PillGlowStroke.Transparency = 0.1
-PillGlowStroke.Parent = DiscordPill
-
-task.spawn(function()
-	while PillGlowStroke and PillGlowStroke.Parent and ScreenGui and ScreenGui.Parent do
-		local glowIn = TweenService:Create(PillGlowStroke, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
-			Transparency = 0.02,
-			Thickness = 2.1,
-		})
-		glowIn:Play()
-		glowIn.Completed:Wait()
-		if not (PillGlowStroke and PillGlowStroke.Parent and ScreenGui and ScreenGui.Parent) then
-			break
-		end
-		local glowOut = TweenService:Create(PillGlowStroke, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {
-			Transparency = 0.55,
-			Thickness = 1.3,
-		})
-		glowOut:Play()
-		glowOut.Completed:Wait()
-	end
-end)
-
-DiscordPill.MouseButton1Click:Connect(function()
-	local copied = false
-	if typeof(setclipboard) == "function" then
-		copied = pcall(setclipboard, Config.DiscordLink)
-	elseif typeof(toclipboard) == "function" then
-		copied = pcall(toclipboard, Config.DiscordLink)
-	end
-	DiscordPill.Text = copied and "copied!" or Config.DiscordName
-	showNotify(copied and "Copied Discord invite link." or ("Invite: " .. Config.DiscordLink), 2.5, "✓")
-	task.wait(1.2)
-	if DiscordPill and DiscordPill.Parent then
-		DiscordPill.Text = Config.DiscordName
-	end
-end)
-
 -- Section Header (shows count of available games)
 local SectionLabel = Instance.new("TextLabel")
 SectionLabel.Size = UDim2.new(1, -6, 0, 22)
 SectionLabel.BackgroundTransparency = 1
 SectionLabel.Text = "AVAILABLE GAMES (" .. tostring(#Config.Games) .. ")"
-SectionLabel.TextColor3 = Color3.fromRGB(155, 160, 174)
+SectionLabel.TextColor3 = Color3.fromRGB(145, 150, 165)
 SectionLabel.TextSize = 12
 SectionLabel.Font = Enum.Font.GothamBold
 SectionLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -631,12 +306,11 @@ GridLayout.CellPadding = UDim2.fromOffset(12, 12)
 GridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 GridLayout.Parent = GridHolder
 
--- Build Cards & Track for Live Search
-local builtCards = {}
+-- Build Cards
 for i, gameInfo in ipairs(Config.Games) do
 	local Card = Instance.new("Frame")
 	Card.Name = gameInfo.Name
-	Card.BackgroundColor3 = Color3.fromRGB(40, 43, 49)
+	Card.BackgroundColor3 = Color3.fromRGB(30, 32, 38)
 	Card.BorderSizePixel = 0
 	Card.LayoutOrder = i
 	Card.ClipsDescendants = true
@@ -717,48 +391,7 @@ for i, gameInfo in ipairs(Config.Games) do
 	RunButton.MouseButton1Click:Connect(function()
 		executeGameScript(gameInfo, RunButton)
 	end)
-
-	table.insert(builtCards, {
-		Frame = Card,
-		SearchHaystack = string.lower(tostring(gameInfo.Name) .. " " .. tostring(gameInfo.PlaceId)),
-	})
 end
-
-local function applyGameFilter(queryStr)
-	local needle = string.lower((queryStr or ""):gsub("^%s+", ""):gsub("%s+$", ""))
-	local visibleCount = 0
-	for _, entry in ipairs(builtCards) do
-		local matches = (needle == "") or (string.find(entry.SearchHaystack, needle, 1, true) ~= nil)
-		entry.Frame.Visible = matches
-		if matches then
-			visibleCount += 1
-		end
-	end
-	if needle == "" then
-		SectionLabel.Text = "AVAILABLE GAMES (" .. tostring(#Config.Games) .. ")"
-	else
-		SectionLabel.Text = "SEARCH RESULTS (" .. tostring(visibleCount) .. ")"
-	end
-end
-
-SearchToggleBtn.MouseButton1Click:Connect(function()
-	local nextVisible = not SearchBox.Visible
-	SearchBox.Visible = nextVisible
-	if nextVisible then
-		SearchBox:CaptureFocus()
-	else
-		SearchBox.Text = ""
-		applyGameFilter("")
-	end
-end)
-
-SearchBox:GetPropertyChangedSignal("Text"):Connect(function()
-	applyGameFilter(SearchBox.Text)
-end)
-
-LayersBtn.MouseButton1Click:Connect(function()
-	showNotify("No script for this place.\nPick one below to run it anyway.", 3.2, "⚠")
-end)
 
 -- Helper to make any GUI element draggable anywhere on screen (Touch + Mouse)
 local function makeDraggable(targetFrame, onTap)
@@ -782,7 +415,7 @@ local function makeDraggable(targetFrame, onTap)
 	end)
 
 	targetFrame.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType.MouseMovement) then
+		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
 			activeInput = input
 		end
 	end)
@@ -817,7 +450,7 @@ local FloatingToggle = Instance.new("ImageButton")
 FloatingToggle.Name = "FloatingToggle"
 FloatingToggle.Size = UDim2.fromOffset(52, 52)
 FloatingToggle.Position = UDim2.new(0, 20, 0.5, -26)
-FloatingToggle.BackgroundColor3 = Color3.fromRGB(26, 28, 32)
+FloatingToggle.BackgroundColor3 = Color3.fromRGB(22, 23, 28)
 FloatingToggle.BorderSizePixel = 0
 FloatingToggle.Image = ResolvedBrandLogo
 FloatingToggle.ScaleType = Enum.ScaleType.Crop
@@ -841,12 +474,6 @@ local function setHubVisible(state)
 	TweenService:Create(ToggleStroke, TweenInfo.new(0.18), { Color = strokeColor }):Play()
 end
 
-MinimizeBtn.MouseButton1Click:Connect(function()
-	setHubVisible(false)
-end)
-
-CloseBtn.MouseButton1Click:Connect(destroyLoader)
-
 makeDraggable(MainFrame, nil)
 makeDraggable(FloatingToggle, function()
 	setHubVisible(not MainFrame.Visible)
@@ -858,11 +485,6 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		setHubVisible(not MainFrame.Visible)
 	end
 end)
-
--- Show loader notification when opening in a non-matching game
-if ScreenGui.Enabled then
-	showNotify("No script for current place.\nPick one below to run it anyway.", 3.5, "⚠")
-end
 
 -- Execute immediately without showing loader UI when PlaceId matches
 if Config.AutoRunMatchedPlace and hasMatchedGame and matchedGame then
