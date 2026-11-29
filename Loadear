@@ -12,8 +12,13 @@ local Config = {
 	FolderName = "Kerr hub",
 	HubName = "Kerr hub",
 	Subtitle = "script loader",
+	TitleFont = Enum.Font.GothamBoldItalic,
+	TitleColor = Color3.fromRGB(232, 236, 244),
+	SubtitleColor = Color3.fromRGB(148, 154, 168),
 	DiscordName = "gg",
 	DiscordLink = "https://discord.gg/QxRKp9wNeE",
+	MinPanelSize = Vector2.new(560, 340),
+	MaxPanelSize = Vector2.new(1120, 720),
 	AutoRunMatchedPlace = true, -- Only auto-runs if current PlaceId matches a configured game
 	KickOnWrongGame = true, -- Automatically kicks player if running on an unsupported/other game
 	KickMessage = "[Kerr hub] This script is not supported in this game. You have been kicked.",
@@ -211,9 +216,9 @@ local function Notify(titleText, messageText, duration)
 	TitleLbl.Position = UDim2.fromOffset(64, 12)
 	TitleLbl.BackgroundTransparency = 1
 	TitleLbl.Text = tostring(titleText or Config.HubName)
-	TitleLbl.TextColor3 = Color3.fromRGB(240, 243, 248)
+	TitleLbl.TextColor3 = Config.TitleColor
 	TitleLbl.TextSize = 14
-	TitleLbl.Font = Enum.Font.GothamBold
+	TitleLbl.Font = Config.TitleFont
 	TitleLbl.TextXAlignment = Enum.TextXAlignment.Left
 	TitleLbl.TextTruncate = Enum.TextTruncate.AtEnd
 	TitleLbl.ZIndex = 52
@@ -330,7 +335,7 @@ local function executeGameScript(gameInfo, buttonRef)
 	end)
 end
 
--- Main Window (Large Size)
+-- Main Window (Resizable + Draggable)
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
 MainFrame.Size = UDim2.fromOffset(820, 480)
@@ -381,9 +386,9 @@ TitleLabel.Size = UDim2.new(1, -68, 0, 22)
 TitleLabel.Position = UDim2.fromOffset(62, 14)
 TitleLabel.BackgroundTransparency = 1
 TitleLabel.Text = Config.HubName
-TitleLabel.TextColor3 = Color3.fromRGB(240, 242, 248)
+TitleLabel.TextColor3 = Config.TitleColor
 TitleLabel.TextSize = 16
-TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.Font = Config.TitleFont
 TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
 TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 TitleLabel.Parent = Sidebar
@@ -393,7 +398,7 @@ SubtitleLabel.Size = UDim2.new(1, -68, 0, 16)
 SubtitleLabel.Position = UDim2.fromOffset(62, 36)
 SubtitleLabel.BackgroundTransparency = 1
 SubtitleLabel.Text = Config.Subtitle
-SubtitleLabel.TextColor3 = Color3.fromRGB(135, 140, 152)
+SubtitleLabel.TextColor3 = Config.SubtitleColor
 SubtitleLabel.TextSize = 11
 SubtitleLabel.Font = Enum.Font.Gotham
 SubtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -679,6 +684,72 @@ end
 
 SearchInput:GetPropertyChangedSignal("Text"):Connect(applySearchFilter)
 
+-- Bottom-Right Corner Resize Handle (Increase / Decrease Panel Size)
+local ResizeHandle = Instance.new("TextButton")
+ResizeHandle.Name = "ResizeHandle"
+ResizeHandle.Size = UDim2.fromOffset(22, 22)
+ResizeHandle.Position = UDim2.new(1, -22, 1, -22)
+ResizeHandle.BackgroundColor3 = Color3.fromRGB(34, 37, 46)
+ResizeHandle.BorderSizePixel = 0
+ResizeHandle.Text = "⤡"
+ResizeHandle.TextColor3 = Color3.fromRGB(165, 175, 205)
+ResizeHandle.TextSize = 12
+ResizeHandle.Font = Enum.Font.GothamBold
+ResizeHandle.AutoButtonColor = false
+ResizeHandle.ZIndex = 25
+ResizeHandle.Parent = MainFrame
+
+local ResizeCorner = Instance.new("UICorner")
+ResizeCorner.CornerRadius = UDim.new(0, 6)
+ResizeCorner.Parent = ResizeHandle
+
+local ResizeStroke = Instance.new("UIStroke")
+ResizeStroke.Color = Color3.fromRGB(68, 74, 92)
+ResizeStroke.Thickness = 1
+ResizeStroke.Parent = ResizeHandle
+
+local isResizing = false
+do
+	local resizeInput = nil
+	local resizeStart = nil
+	local startSize = nil
+
+	ResizeHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			isResizing = true
+			resizeInput = input
+			resizeStart = input.Position
+			startSize = Vector2.new(MainFrame.Size.X.Offset, MainFrame.Size.Y.Offset)
+		end
+	end)
+
+	ResizeHandle.InputChanged:Connect(function(input)
+		if isResizing and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+			resizeInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if isResizing and input == resizeInput and resizeStart and startSize then
+			local delta = input.Position - resizeStart
+			local viewport = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+			local maxW = math.min(Config.MaxPanelSize.X, math.max(Config.MinPanelSize.X, viewport.X - 24))
+			local maxH = math.min(Config.MaxPanelSize.Y, math.max(Config.MinPanelSize.Y, viewport.Y - 24))
+
+			local newW = math.clamp(startSize.X + delta.X, Config.MinPanelSize.X, maxW)
+			local newH = math.clamp(startSize.Y + delta.Y, Config.MinPanelSize.Y, maxH)
+			MainFrame.Size = UDim2.fromOffset(newW, newH)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if isResizing and input == resizeInput then
+			isResizing = false
+			resizeInput = nil
+		end
+	end)
+end
+
 -- Helper to make any GUI element draggable anywhere on screen (Touch + Mouse)
 local function makeDraggable(targetFrame, onTap)
 	local dragging = false
@@ -689,6 +760,9 @@ local function makeDraggable(targetFrame, onTap)
 	local TAP_THRESHOLD = 6
 
 	targetFrame.InputBegan:Connect(function(input)
+		if isResizing then
+			return
+		end
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
 			if not dragging then
 				dragging = true
