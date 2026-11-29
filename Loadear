@@ -49,6 +49,16 @@ local Config = {
 				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/Break%20and%20steal"))()
 			end,
 		},
+		{
+			Name = "Heavyweight Fishing",
+			PlaceId = 98502499119821,
+			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/SAVE_20261130_035141.jpg",
+			AccentTop = Color3.fromRGB(250, 250, 252),
+			AccentBottom = Color3.fromRGB(14, 14, 16),
+			OnRun = function()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/Kerr%20Hub"))()
+			end,
+		},
 	},
 }
 
@@ -647,7 +657,7 @@ local function makeDraggable(targetFrame, onTap)
 	end)
 
 	targetFrame.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType.MouseMovement) then
 			activeInput = input
 		end
 	end)
