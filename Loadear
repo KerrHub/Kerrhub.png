@@ -97,6 +97,19 @@ local function cleanupExistingLoader()
 	return parentGui
 end
 
+local matchedGame = getMatchedGame(CurrentPlaceId)
+
+-- Instant synchronous execution on matched game without building/showing loader UI
+if Config.AutoRunMatchedPlace and matchedGame and typeof(matchedGame.OnRun) == "function" then
+	cleanupExistingLoader()
+	local ok, err = pcall(matchedGame.OnRun)
+	if not ok then
+		warn("[" .. Config.FolderName .. "] Instant auto-run error for " .. tostring(matchedGame.Name) .. ": " .. tostring(err))
+	else
+		return
+	end
+end
+
 -- Safe folder creation helper
 local function ensureHubFolder()
 	if typeof(makefolder) == "function" then
@@ -147,103 +160,6 @@ local function destroyLoader()
 	end
 end
 
--- Clean Monochrome On-Screen Notification Toast
-local NotificationHolder = Instance.new("Frame")
-NotificationHolder.Name = "NotificationHolder"
-NotificationHolder.Size = UDim2.fromOffset(330, 120)
-NotificationHolder.Position = UDim2.new(1, -348, 1, -138)
-NotificationHolder.BackgroundTransparency = 1
-NotificationHolder.ZIndex = 30
-NotificationHolder.Parent = ScreenGui
-
-local activeToast = nil
-local function notifyUser(titleText, detailText)
-	if not ScreenGui or not ScreenGui.Parent then
-		return
-	end
-
-	if activeToast and activeToast.Parent then
-		activeToast:Destroy()
-		activeToast = nil
-	end
-
-	local Toast = Instance.new("Frame")
-	Toast.Name = "ErrorToast"
-	Toast.Size = UDim2.new(1, 0, 0, 74)
-	Toast.Position = UDim2.new(0, 0, 1, -74)
-	Toast.BackgroundColor3 = Color3.fromRGB(12, 12, 15)
-	Toast.BackgroundTransparency = 0.08
-	Toast.BorderSizePixel = 0
-	Toast.ClipsDescendants = true
-	Toast.ZIndex = 31
-	Toast.Parent = NotificationHolder
-	activeToast = Toast
-
-	local ToastCorner = Instance.new("UICorner")
-	ToastCorner.CornerRadius = UDim.new(0, 10)
-	ToastCorner.Parent = Toast
-
-	local ToastStroke = Instance.new("UIStroke")
-	ToastStroke.Color = Color3.fromRGB(255, 255, 255)
-	ToastStroke.Transparency = 0.45
-	ToastStroke.Thickness = 1
-	ToastStroke.Parent = Toast
-
-	local AccentBar = Instance.new("Frame")
-	AccentBar.Size = UDim2.fromOffset(4, 46)
-	AccentBar.Position = UDim2.fromOffset(12, 14)
-	AccentBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	AccentBar.BorderSizePixel = 0
-	AccentBar.ZIndex = 32
-	AccentBar.Parent = Toast
-
-	local AccentCorner = Instance.new("UICorner")
-	AccentCorner.CornerRadius = UDim.new(1, 0)
-	AccentCorner.Parent = AccentBar
-
-	local ToastTitle = Instance.new("TextLabel")
-	ToastTitle.Size = UDim2.new(1, -34, 0, 20)
-	ToastTitle.Position = UDim2.fromOffset(24, 11)
-	ToastTitle.BackgroundTransparency = 1
-	ToastTitle.Text = string.upper(tostring(titleText or "SCRIPT ERROR"))
-	ToastTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
-	ToastTitle.TextSize = 12
-	ToastTitle.Font = Enum.Font.GothamBold
-	ToastTitle.TextXAlignment = Enum.TextXAlignment.Left
-	ToastTitle.TextTruncate = Enum.TextTruncate.AtEnd
-	ToastTitle.ZIndex = 32
-	ToastTitle.Parent = Toast
-
-	local ToastBody = Instance.new("TextLabel")
-	ToastBody.Size = UDim2.new(1, -34, 0, 32)
-	ToastBody.Position = UDim2.fromOffset(24, 32)
-	ToastBody.BackgroundTransparency = 1
-	ToastBody.Text = tostring(detailText or "Failed to load or execute script.")
-	ToastBody.TextColor3 = Color3.fromRGB(190, 190, 198)
-	ToastBody.TextSize = 11
-	ToastBody.Font = Enum.Font.GothamMedium
-	ToastBody.TextXAlignment = Enum.TextXAlignment.Left
-	ToastBody.TextYAlignment = Enum.TextYAlignment.Top
-	ToastBody.TextWrapped = true
-	ToastBody.ZIndex = 32
-	ToastBody.Parent = Toast
-
-	task.delay(4, function()
-		if Toast and Toast.Parent then
-			local fadeOut = TweenService:Create(Toast, TweenInfo.new(0.25), { BackgroundTransparency = 1 })
-			fadeOut:Play()
-			fadeOut.Completed:Once(function()
-				if Toast and Toast.Parent then
-					Toast:Destroy()
-				end
-				if activeToast == Toast then
-					activeToast = nil
-				end
-			end)
-		end
-	end)
-end
-
 local isExecutingScript = false
 local function executeGameScript(gameInfo, buttonRef)
 	if isExecutingScript or not gameInfo or typeof(gameInfo.OnRun) ~= "function" then
@@ -262,14 +178,12 @@ local function executeGameScript(gameInfo, buttonRef)
 		buttonRef.Text = "LOADING..."
 	end
 
+	-- Destroy loader immediately upon starting/completing execution
 	local ok, err = pcall(gameInfo.OnRun)
 	if ok then
 		destroyLoader()
 	else
-		local errMsg = tostring(err)
-		warn("[" .. Config.FolderName .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. errMsg)
-		ScreenGui.Enabled = true
-		notifyUser(tostring(gameInfo.Name) .. " Failed", errMsg)
+		warn("[" .. Config.FolderName .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. tostring(err))
 		if buttonRef and buttonRef.Parent then
 			buttonRef.Text = "ERROR"
 			task.delay(1.5, function()
@@ -353,7 +267,7 @@ TopDivider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 TopDivider.BackgroundTransparency = 0.88
 TopDivider.BorderSizePixel = 0
 TopDivider.ZIndex = 4
-TopBar.Parent = TopBar
+TopDivider.Parent = TopBar
 
 local BrandLogo = Instance.new("ImageLabel")
 BrandLogo.Name = "BrandLogo"
@@ -747,7 +661,7 @@ local function makeDraggable(targetFrame, onTap)
 	end)
 
 	targetFrame.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType.MouseMovement) then
 			activeInput = input
 		end
 	end)
@@ -822,17 +736,3 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		setHubVisible(not MainFrame.Visible)
 	end
 end)
-
--- Instant execution on matched game; if it errors, show the UI and notify on-screen
-local matchedGame = getMatchedGame(CurrentPlaceId)
-if Config.AutoRunMatchedPlace and matchedGame and typeof(matchedGame.OnRun) == "function" then
-	local ok, err = pcall(matchedGame.OnRun)
-	if ok then
-		destroyLoader()
-	else
-		local errMsg = tostring(err)
-		warn("[" .. Config.FolderName .. "] Instant auto-run error for " .. tostring(matchedGame.Name) .. ": " .. errMsg)
-		ScreenGui.Enabled = true
-		notifyUser(tostring(matchedGame.Name) .. " Failed", errMsg)
-	end
-end
