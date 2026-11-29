@@ -12,7 +12,7 @@ local Config = {
 	FolderName = "Kerr hub",
 	HubName = "Kerr hub",
 	Subtitle = "monochrome loader",
-	AutoRunMatchedPlace = true, -- Instant execution when current PlaceId matches a configured game
+	AutoRunMatchedPlace = true, -- Only auto-runs if current PlaceId matches a configured game
 	KickOnWrongGame = true, -- Automatically kicks player if running on an unsupported/other game
 	KickMessage = "[Kerr hub] This script is not supported in this game. You have been kicked.",
 	LogoUrl = "https://raw.githubusercontent.com/KerrHub/Kerrhub.png/refs/heads/main/ee9e294b-1188-4e15-a17d-e98e53669cdb.jpeg",
@@ -52,13 +52,13 @@ local Config = {
 	},
 }
 
-local function getMatchedGame(placeId)
+local function isPlaceSupported(placeId)
 	for _, gameInfo in ipairs(Config.Games) do
 		if gameInfo.PlaceId == placeId then
-			return gameInfo
+			return true, gameInfo
 		end
 	end
-	return nil
+	return false, nil
 end
 
 local function kickWrongGame()
@@ -70,45 +70,7 @@ local function kickWrongGame()
 	end)
 end
 
--- Safe GUI parent helper
-local function getGuiParent()
-	if typeof(gethui) == "function" then
-		local ok, hui = pcall(gethui)
-		if ok and hui then
-			return hui
-		end
-	end
-	local okCore, core = pcall(function()
-		return CoreGui
-	end)
-	if okCore and core then
-		return core
-	end
-	return LocalPlayer:WaitForChild("PlayerGui")
-end
-
--- Remove previous loader instance if re-executed
-local function cleanupExistingLoader()
-	local parentGui = getGuiParent()
-	local existing = parentGui and parentGui:FindFirstChild("KerrHubLoaderUI")
-	if existing then
-		existing:Destroy()
-	end
-	return parentGui
-end
-
-local matchedGame = getMatchedGame(CurrentPlaceId)
-
--- Instant synchronous execution on matched game without building/showing loader UI
-if Config.AutoRunMatchedPlace and matchedGame and typeof(matchedGame.OnRun) == "function" then
-	cleanupExistingLoader()
-	local ok, err = pcall(matchedGame.OnRun)
-	if not ok then
-		warn("[" .. Config.FolderName .. "] Instant auto-run error for " .. tostring(matchedGame.Name) .. ": " .. tostring(err))
-	else
-		return
-	end
-end
+local hasMatchedGame, matchedGame = isPlaceSupported(CurrentPlaceId)
 
 -- Safe folder creation helper
 local function ensureHubFolder()
@@ -145,12 +107,35 @@ end
 local ResolvedBrandLogo = resolveImageUrl(Config.LogoUrl, "kerr_hub_logo.jpeg")
 local ResolvedBackground = resolveImageUrl(Config.BackgroundUrl, "kerr_hub_bg.jpeg")
 
-local parentGui = cleanupExistingLoader()
+-- Safe GUI parent helper
+local function getGuiParent()
+	if typeof(gethui) == "function" then
+		local ok, hui = pcall(gethui)
+		if ok and hui then
+			return hui
+		end
+	end
+	local okCore, core = pcall(function()
+		return CoreGui
+	end)
+	if okCore and core then
+		return core
+	end
+	return LocalPlayer:WaitForChild("PlayerGui")
+end
+
+-- Remove previous instance if re-executed
+local parentGui = getGuiParent()
+local existing = parentGui:FindFirstChild("KerrHubLoaderUI")
+if existing then
+	existing:Destroy()
+end
 
 local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "KerrHubLoaderUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
+ScreenGui.Enabled = not (Config.AutoRunMatchedPlace and hasMatchedGame)
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ScreenGui.Parent = parentGui
 
@@ -178,22 +163,23 @@ local function executeGameScript(gameInfo, buttonRef)
 		buttonRef.Text = "LOADING..."
 	end
 
-	-- Destroy loader immediately upon starting/completing execution
-	local ok, err = pcall(gameInfo.OnRun)
-	if ok then
-		destroyLoader()
-	else
-		warn("[" .. Config.FolderName .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. tostring(err))
-		if buttonRef and buttonRef.Parent then
-			buttonRef.Text = "ERROR"
-			task.delay(1.5, function()
+	task.spawn(function()
+		local ok, err = pcall(gameInfo.OnRun)
+		if ok then
+			destroyLoader()
+		else
+			warn("[" .. Config.FolderName .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. tostring(err))
+			ScreenGui.Enabled = true
+			if buttonRef and buttonRef.Parent then
+				buttonRef.Text = "ERROR"
+				task.wait(1.5)
 				if buttonRef and buttonRef.Parent then
 					buttonRef.Text = "RUN"
 				end
-			end)
+			end
+			isExecutingScript = false
 		end
-		isExecutingScript = false
-	end
+	end)
 end
 
 -- Main Window (Obsidian & Crisp Ivory Aesthetic)
@@ -661,7 +647,7 @@ local function makeDraggable(targetFrame, onTap)
 	end)
 
 	targetFrame.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType.MouseMovement) then
+		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
 			activeInput = input
 		end
 	end)
@@ -736,3 +722,8 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		setHubVisible(not MainFrame.Visible)
 	end
 end)
+
+-- Execute immediately without showing loader UI when PlaceId matches
+if Config.AutoRunMatchedPlace and hasMatchedGame and matchedGame then
+	executeGameScript(matchedGame, nil)
+end
