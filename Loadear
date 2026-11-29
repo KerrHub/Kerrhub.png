@@ -1,4 +1,4 @@
--- Kerr hub Game-Specific Script Loader (Standalone Luau UI)
+-- Kerr hub Black & White Aesthetic Script Loader (Standalone Luau UI)
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -11,18 +11,20 @@ local CurrentPlaceId = game.PlaceId
 local Config = {
 	FolderName = "Kerr hub",
 	HubName = "Kerr hub",
-	Subtitle = "script loader",
+	Subtitle = "monochrome loader",
 	AutoRunMatchedPlace = true, -- Only auto-runs if current PlaceId matches a configured game
 	KickOnWrongGame = true, -- Automatically kicks player if running on an unsupported/other game
 	KickMessage = "[Kerr hub] This script is not supported in this game. You have been kicked.",
 	LogoUrl = "https://raw.githubusercontent.com/KerrHub/Kerrhub.png/refs/heads/main/ee9e294b-1188-4e15-a17d-e98e53669cdb.jpeg",
+	BackgroundUrl = "https://raw.githubusercontent.com/KerrHub/Kerrhub.png/refs/heads/main/_.jpeg",
+	BackgroundTransparency = 0.72, -- Lower = clearer background photo, higher = deeper obsidian contrast
 	Games = {
 		{
 			Name = "Murder Mystery 2",
 			PlaceId = 142823291,
 			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/76050789-fb77-4d4b-a625-1aa42f286d0b.jpeg",
-			GradientStart = Color3.fromRGB(235, 95, 95),
-			GradientEnd = Color3.fromRGB(45, 20, 24),
+			AccentTop = Color3.fromRGB(255, 255, 255),
+			AccentBottom = Color3.fromRGB(16, 16, 18),
 			OnRun = function()
 				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/MM2"))()
 			end,
@@ -31,8 +33,8 @@ local Config = {
 			Name = "[Fps] One Tap",
 			PlaceId = 90568084448279,
 			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/SAVE_20261129_041849.jpg",
-			GradientStart = Color3.fromRGB(130, 145, 255),
-			GradientEnd = Color3.fromRGB(24, 28, 54),
+			AccentTop = Color3.fromRGB(235, 235, 238),
+			AccentBottom = Color3.fromRGB(12, 12, 14),
 			OnRun = function()
 				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/One%20Tap"))()
 			end,
@@ -41,8 +43,8 @@ local Config = {
 			Name = "Break and Steal 💎",
 			PlaceId = 125730095621404,
 			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/SAVE_20261129_050132.jpg",
-			GradientStart = Color3.fromRGB(55, 205, 225),
-			GradientEnd = Color3.fromRGB(16, 44, 54),
+			AccentTop = Color3.fromRGB(245, 245, 247),
+			AccentBottom = Color3.fromRGB(14, 14, 16),
 			OnRun = function()
 				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/Break%20and%20steal"))()
 			end,
@@ -103,6 +105,7 @@ local function resolveImageUrl(url, fileName)
 end
 
 local ResolvedBrandLogo = resolveImageUrl(Config.LogoUrl, "kerr_hub_logo.jpeg")
+local ResolvedBackground = resolveImageUrl(Config.BackgroundUrl, "kerr_hub_bg.jpeg")
 
 -- Safe GUI parent helper
 local function getGuiParent()
@@ -157,7 +160,7 @@ local function executeGameScript(gameInfo, buttonRef)
 	isExecutingScript = true
 
 	if buttonRef and buttonRef.Parent then
-		buttonRef.Text = "Running..."
+		buttonRef.Text = "LOADING..."
 	end
 
 	task.spawn(function()
@@ -168,10 +171,10 @@ local function executeGameScript(gameInfo, buttonRef)
 			warn("[" .. Config.FolderName .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. tostring(err))
 			ScreenGui.Enabled = true
 			if buttonRef and buttonRef.Parent then
-				buttonRef.Text = "Error"
+				buttonRef.Text = "ERROR"
 				task.wait(1.5)
 				if buttonRef and buttonRef.Parent then
-					buttonRef.Text = "Run"
+					buttonRef.Text = "RUN"
 				end
 			end
 			isExecutingScript = false
@@ -179,173 +182,336 @@ local function executeGameScript(gameInfo, buttonRef)
 	end)
 end
 
--- Main Window (Large Size)
+-- Main Window (Obsidian & Crisp Ivory Aesthetic)
 local MainFrame = Instance.new("Frame")
 MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.fromOffset(820, 480)
-MainFrame.Position = UDim2.new(0.5, -410, 0.5, -240)
-MainFrame.BackgroundColor3 = Color3.fromRGB(18, 19, 23)
+MainFrame.Size = UDim2.fromOffset(830, 490)
+MainFrame.Position = UDim2.new(0.5, -415, 0.5, -245)
+MainFrame.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
 MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
 MainFrame.Active = true
 MainFrame.Parent = ScreenGui
 
 local MainCorner = Instance.new("UICorner")
-MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.CornerRadius = UDim.new(0, 14)
 MainCorner.Parent = MainFrame
 
 local MainStroke = Instance.new("UIStroke")
-MainStroke.Color = Color3.fromRGB(38, 40, 48)
+MainStroke.Color = Color3.fromRGB(245, 245, 247)
+MainStroke.Transparency = 0.84
 MainStroke.Thickness = 1
 MainStroke.Parent = MainFrame
 
--- Left Sidebar
-local Sidebar = Instance.new("Frame")
-Sidebar.Name = "Sidebar"
-Sidebar.Size = UDim2.new(0, 190, 1, 0)
-Sidebar.BackgroundColor3 = Color3.fromRGB(22, 23, 28)
-Sidebar.BorderSizePixel = 0
-Sidebar.Parent = MainFrame
+-- Custom Background Layer
+local BackgroundImage = Instance.new("ImageLabel")
+BackgroundImage.Name = "BackgroundImage"
+BackgroundImage.Size = UDim2.fromScale(1, 1)
+BackgroundImage.Position = UDim2.fromScale(0, 0)
+BackgroundImage.BackgroundTransparency = 1
+BackgroundImage.BorderSizePixel = 0
+BackgroundImage.Image = ResolvedBackground
+BackgroundImage.ImageColor3 = Color3.fromRGB(220, 220, 225)
+BackgroundImage.ScaleType = Enum.ScaleType.Crop
+BackgroundImage.ZIndex = 0
+BackgroundImage.Parent = MainFrame
 
-local SidebarCorner = Instance.new("UICorner")
-SidebarCorner.CornerRadius = UDim.new(0, 10)
-SidebarCorner.Parent = Sidebar
+local BackgroundCorner = Instance.new("UICorner")
+BackgroundCorner.CornerRadius = UDim.new(0, 14)
+BackgroundCorner.Parent = BackgroundImage
 
--- Custom Brand Logo in Sidebar
+local BackgroundTint = Instance.new("Frame")
+BackgroundTint.Name = "BackgroundTint"
+BackgroundTint.Size = UDim2.fromScale(1, 1)
+BackgroundTint.Position = UDim2.fromScale(0, 0)
+BackgroundTint.BackgroundColor3 = Color3.fromRGB(8, 8, 10)
+BackgroundTint.BackgroundTransparency = math.clamp(Config.BackgroundTransparency or 0.72, 0, 1)
+BackgroundTint.BorderSizePixel = 0
+BackgroundTint.ZIndex = 1
+BackgroundTint.Parent = MainFrame
+
+local TintCorner = Instance.new("UICorner")
+TintCorner.CornerRadius = UDim.new(0, 14)
+TintCorner.Parent = BackgroundTint
+
+-- Top Minimalist Header Bar
+local TopBar = Instance.new("Frame")
+TopBar.Name = "TopBar"
+TopBar.Size = UDim2.new(1, 0, 0, 62)
+TopBar.Position = UDim2.fromOffset(0, 0)
+TopBar.BackgroundColor3 = Color3.fromRGB(16, 16, 19)
+TopBar.BackgroundTransparency = 0.25
+TopBar.BorderSizePixel = 0
+TopBar.ZIndex = 3
+TopBar.Parent = MainFrame
+
+local TopDivider = Instance.new("Frame")
+TopDivider.Name = "TopDivider"
+TopDivider.Size = UDim2.new(1, 0, 0, 1)
+TopDivider.Position = UDim2.new(0, 0, 1, -1)
+TopDivider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+TopDivider.BackgroundTransparency = 0.88
+TopDivider.BorderSizePixel = 0
+TopDivider.ZIndex = 4
+TopDivider.Parent = TopBar
+
 local BrandLogo = Instance.new("ImageLabel")
 BrandLogo.Name = "BrandLogo"
-BrandLogo.Size = UDim2.fromOffset(40, 40)
-BrandLogo.Position = UDim2.fromOffset(14, 14)
-BrandLogo.BackgroundColor3 = Color3.fromRGB(30, 32, 38)
+BrandLogo.Size = UDim2.fromOffset(38, 38)
+BrandLogo.Position = UDim2.fromOffset(16, 12)
+BrandLogo.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 BrandLogo.BorderSizePixel = 0
 BrandLogo.Image = ResolvedBrandLogo
 BrandLogo.ScaleType = Enum.ScaleType.Crop
-BrandLogo.Parent = Sidebar
+BrandLogo.ZIndex = 4
+BrandLogo.Parent = TopBar
 
 local BrandLogoCorner = Instance.new("UICorner")
-BrandLogoCorner.CornerRadius = UDim.new(0, 8)
+BrandLogoCorner.CornerRadius = UDim.new(0, 10)
 BrandLogoCorner.Parent = BrandLogo
 
+local BrandLogoStroke = Instance.new("UIStroke")
+BrandLogoStroke.Color = Color3.fromRGB(255, 255, 255)
+BrandLogoStroke.Transparency = 0.45
+BrandLogoStroke.Thickness = 1
+BrandLogoStroke.Parent = BrandLogo
+
 local TitleLabel = Instance.new("TextLabel")
-TitleLabel.Size = UDim2.new(1, -68, 0, 22)
-TitleLabel.Position = UDim2.fromOffset(62, 14)
+TitleLabel.Size = UDim2.fromOffset(220, 22)
+TitleLabel.Position = UDim2.fromOffset(64, 11)
 TitleLabel.BackgroundTransparency = 1
-TitleLabel.Text = Config.HubName
-TitleLabel.TextColor3 = Color3.fromRGB(240, 242, 248)
+TitleLabel.Text = string.upper(Config.HubName)
+TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
 TitleLabel.TextSize = 16
 TitleLabel.Font = Enum.Font.GothamBold
 TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-TitleLabel.TextTruncate = Enum.TextTruncate.AtEnd
-TitleLabel.Parent = Sidebar
+TitleLabel.ZIndex = 4
+TitleLabel.Parent = TopBar
 
 local SubtitleLabel = Instance.new("TextLabel")
-SubtitleLabel.Size = UDim2.new(1, -68, 0, 16)
-SubtitleLabel.Position = UDim2.fromOffset(62, 36)
+SubtitleLabel.Size = UDim2.fromOffset(220, 16)
+SubtitleLabel.Position = UDim2.fromOffset(64, 33)
 SubtitleLabel.BackgroundTransparency = 1
-SubtitleLabel.Text = Config.Subtitle
-SubtitleLabel.TextColor3 = Color3.fromRGB(135, 140, 152)
-SubtitleLabel.TextSize = 11
-SubtitleLabel.Font = Enum.Font.Gotham
+SubtitleLabel.Text = string.upper(Config.Subtitle)
+SubtitleLabel.TextColor3 = Color3.fromRGB(165, 165, 172)
+SubtitleLabel.TextSize = 10
+SubtitleLabel.Font = Enum.Font.GothamMedium
 SubtitleLabel.TextXAlignment = Enum.TextXAlignment.Left
-SubtitleLabel.Parent = Sidebar
+SubtitleLabel.ZIndex = 4
+SubtitleLabel.Parent = TopBar
 
-local ScriptsTab = Instance.new("TextButton")
-ScriptsTab.Size = UDim2.new(1, -18, 0, 34)
-ScriptsTab.Position = UDim2.fromOffset(9, 76)
-ScriptsTab.BackgroundColor3 = Color3.fromRGB(34, 36, 44)
-ScriptsTab.Text = "  Scripts"
-ScriptsTab.TextColor3 = Color3.fromRGB(245, 246, 250)
-ScriptsTab.TextSize = 13
-ScriptsTab.Font = Enum.Font.GothamMedium
-ScriptsTab.TextXAlignment = Enum.TextXAlignment.Left
-ScriptsTab.AutoButtonColor = false
-ScriptsTab.Parent = Sidebar
+-- Monochrome Pill Badge in Header
+local PlaceBadge = Instance.new("Frame")
+PlaceBadge.Name = "PlaceBadge"
+PlaceBadge.Size = UDim2.fromOffset(210, 30)
+PlaceBadge.Position = UDim2.new(1, -226, 0.5, -15)
+PlaceBadge.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+PlaceBadge.BackgroundTransparency = 0.92
+PlaceBadge.BorderSizePixel = 0
+PlaceBadge.ZIndex = 4
+PlaceBadge.Parent = TopBar
 
-local TabCorner = Instance.new("UICorner")
-TabCorner.CornerRadius = UDim.new(0, 6)
-TabCorner.Parent = ScriptsTab
+local BadgeCorner = Instance.new("UICorner")
+BadgeCorner.CornerRadius = UDim.new(1, 0)
+BadgeCorner.Parent = PlaceBadge
 
--- Right Content Area
+local BadgeStroke = Instance.new("UIStroke")
+BadgeStroke.Color = Color3.fromRGB(255, 255, 255)
+BadgeStroke.Transparency = 0.72
+BadgeStroke.Thickness = 1
+BadgeStroke.Parent = PlaceBadge
+
+local BadgeText = Instance.new("TextLabel")
+BadgeText.Size = UDim2.fromScale(1, 1)
+BadgeText.BackgroundTransparency = 1
+BadgeText.Text = "PLACE ID  •  " .. tostring(CurrentPlaceId)
+BadgeText.TextColor3 = Color3.fromRGB(242, 242, 245)
+BadgeText.TextSize = 11
+BadgeText.Font = Enum.Font.GothamBold
+BadgeText.ZIndex = 5
+BadgeText.Parent = PlaceBadge
+
+-- Left Slim Monochrome Rail
+local Rail = Instance.new("Frame")
+Rail.Name = "Rail"
+Rail.Size = UDim2.new(0, 168, 1, -63)
+Rail.Position = UDim2.fromOffset(0, 63)
+Rail.BackgroundColor3 = Color3.fromRGB(14, 14, 17)
+Rail.BackgroundTransparency = 0.32
+Rail.BorderSizePixel = 0
+Rail.ZIndex = 3
+Rail.Parent = MainFrame
+
+local RailDivider = Instance.new("Frame")
+RailDivider.Name = "RailDivider"
+RailDivider.Size = UDim2.new(0, 1, 1, 0)
+RailDivider.Position = UDim2.new(1, -1, 0, 0)
+RailDivider.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+RailDivider.BackgroundTransparency = 0.88
+RailDivider.BorderSizePixel = 0
+RailDivider.ZIndex = 4
+RailDivider.Parent = Rail
+
+local NavTitle = Instance.new("TextLabel")
+NavTitle.Size = UDim2.new(1, -24, 0, 18)
+NavTitle.Position = UDim2.fromOffset(14, 16)
+NavTitle.BackgroundTransparency = 1
+NavTitle.Text = "INDEX"
+NavTitle.TextColor3 = Color3.fromRGB(130, 130, 138)
+NavTitle.TextSize = 10
+NavTitle.Font = Enum.Font.GothamBold
+NavTitle.TextXAlignment = Enum.TextXAlignment.Left
+NavTitle.ZIndex = 4
+NavTitle.Parent = Rail
+
+local ActiveNavButton = Instance.new("TextButton")
+ActiveNavButton.Name = "ScriptsNav"
+ActiveNavButton.Size = UDim2.new(1, -20, 0, 36)
+ActiveNavButton.Position = UDim2.fromOffset(10, 40)
+ActiveNavButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+ActiveNavButton.BorderSizePixel = 0
+ActiveNavButton.Text = "   MODULES"
+ActiveNavButton.TextColor3 = Color3.fromRGB(10, 10, 12)
+ActiveNavButton.TextSize = 12
+ActiveNavButton.Font = Enum.Font.GothamBold
+ActiveNavButton.TextXAlignment = Enum.TextXAlignment.Left
+ActiveNavButton.AutoButtonColor = false
+ActiveNavButton.ZIndex = 4
+ActiveNavButton.Parent = Rail
+
+local ActiveNavCorner = Instance.new("UICorner")
+ActiveNavCorner.CornerRadius = UDim.new(0, 8)
+ActiveNavCorner.Parent = ActiveNavButton
+
+local ActiveIndicator = Instance.new("Frame")
+ActiveIndicator.Size = UDim2.fromOffset(4, 16)
+ActiveIndicator.Position = UDim2.fromOffset(8, 10)
+ActiveIndicator.BackgroundColor3 = Color3.fromRGB(10, 10, 12)
+ActiveIndicator.BorderSizePixel = 0
+ActiveIndicator.ZIndex = 5
+ActiveIndicator.Parent = ActiveNavButton
+
+local IndicatorCorner = Instance.new("UICorner")
+IndicatorCorner.CornerRadius = UDim.new(1, 0)
+IndicatorCorner.Parent = ActiveIndicator
+
+local FooterInfo = Instance.new("TextLabel")
+FooterInfo.Size = UDim2.new(1, -24, 0, 42)
+FooterInfo.Position = UDim2.new(0, 12, 1, -54)
+FooterInfo.BackgroundTransparency = 1
+FooterInfo.Text = "BW EDITION\nTOGGLE: RIGHT SHIFT"
+FooterInfo.TextColor3 = Color3.fromRGB(145, 145, 152)
+FooterInfo.TextSize = 10
+FooterInfo.Font = Enum.Font.GothamMedium
+FooterInfo.TextXAlignment = Enum.TextXAlignment.Left
+FooterInfo.ZIndex = 4
+FooterInfo.Parent = Rail
+
+-- Main Workspace Canvas
 local ContentArea = Instance.new("ScrollingFrame")
 ContentArea.Name = "ContentArea"
-ContentArea.Size = UDim2.new(1, -208, 1, -28)
-ContentArea.Position = UDim2.fromOffset(198, 14)
+ContentArea.Size = UDim2.new(1, -186, 1, -79)
+ContentArea.Position = UDim2.fromOffset(178, 71)
 ContentArea.BackgroundTransparency = 1
-ContentArea.ScrollBarThickness = 4
+ContentArea.ScrollBarThickness = 3
+ContentArea.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
 ContentArea.CanvasSize = UDim2.new(0, 0, 0, 0)
 ContentArea.AutomaticCanvasSize = Enum.AutomaticSize.Y
+ContentArea.ZIndex = 3
 ContentArea.Parent = MainFrame
 
 local ContentLayout = Instance.new("UIListLayout")
-ContentLayout.Padding = UDim.new(0, 12)
+ContentLayout.Padding = UDim.new(0, 14)
 ContentLayout.SortOrder = Enum.SortOrder.LayoutOrder
 ContentLayout.Parent = ContentArea
 
--- Section Header (shows count of available games)
 local SectionLabel = Instance.new("TextLabel")
-SectionLabel.Size = UDim2.new(1, -6, 0, 22)
+SectionLabel.Size = UDim2.new(1, -6, 0, 20)
 SectionLabel.BackgroundTransparency = 1
-SectionLabel.Text = "AVAILABLE GAMES (" .. tostring(#Config.Games) .. ")"
-SectionLabel.TextColor3 = Color3.fromRGB(145, 150, 165)
-SectionLabel.TextSize = 12
+SectionLabel.Text = "AVAILABLE GAMES  —  " .. tostring(#Config.Games) .. " READY"
+SectionLabel.TextColor3 = Color3.fromRGB(220, 220, 226)
+SectionLabel.TextSize = 11
 SectionLabel.Font = Enum.Font.GothamBold
 SectionLabel.TextXAlignment = Enum.TextXAlignment.Left
 SectionLabel.LayoutOrder = 1
+SectionLabel.ZIndex = 4
 SectionLabel.Parent = ContentArea
 
--- 2-Column Grid Container
 local GridHolder = Instance.new("Frame")
 GridHolder.Size = UDim2.new(1, -6, 0, 0)
 GridHolder.AutomaticSize = Enum.AutomaticSize.Y
 GridHolder.BackgroundTransparency = 1
 GridHolder.LayoutOrder = 2
+GridHolder.ZIndex = 4
 GridHolder.Parent = ContentArea
 
 local GridLayout = Instance.new("UIGridLayout")
-GridLayout.CellSize = UDim2.new(0.49, 0, 0, 148)
+GridLayout.CellSize = UDim2.new(0.49, 0, 0, 156)
 GridLayout.CellPadding = UDim2.fromOffset(12, 12)
 GridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 GridLayout.Parent = GridHolder
 
--- Build Cards
+-- Build Monochrome Editorial Cards
 for i, gameInfo in ipairs(Config.Games) do
+	local isCurrentGame = (gameInfo.PlaceId == CurrentPlaceId)
+
 	local Card = Instance.new("Frame")
 	Card.Name = gameInfo.Name
-	Card.BackgroundColor3 = Color3.fromRGB(30, 32, 38)
+	Card.BackgroundColor3 = Color3.fromRGB(18, 18, 21)
+	Card.BackgroundTransparency = 0.14
 	Card.BorderSizePixel = 0
 	Card.LayoutOrder = i
 	Card.ClipsDescendants = true
+	Card.ZIndex = 5
 	Card.Parent = GridHolder
 
 	local CardCorner = Instance.new("UICorner")
-	CardCorner.CornerRadius = UDim.new(0, 8)
+	CardCorner.CornerRadius = UDim.new(0, 12)
 	CardCorner.Parent = Card
+
+	local CardStroke = Instance.new("UIStroke")
+	CardStroke.Color = Color3.fromRGB(255, 255, 255)
+	CardStroke.Transparency = isCurrentGame and 0.35 or 0.82
+	CardStroke.Thickness = isCurrentGame and 1.5 or 1
+	CardStroke.Parent = Card
 
 	local Gradient = Instance.new("UIGradient")
 	Gradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, gameInfo.GradientStart),
-		ColorSequenceKeypoint.new(1, gameInfo.GradientEnd),
+		ColorSequenceKeypoint.new(0, gameInfo.AccentTop),
+		ColorSequenceKeypoint.new(1, gameInfo.AccentBottom),
 	})
-	Gradient.Rotation = 15
+	Gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.86),
+		NumberSequenceKeypoint.new(1, 0.18),
+	})
+	Gradient.Rotation = 135
 	Gradient.Parent = Card
 
 	local resolvedGameIcon = resolveImageUrl(gameInfo.IconUrl, "game_" .. tostring(gameInfo.PlaceId) .. ".jpeg")
 	local cardIconImage = (resolvedGameIcon and resolvedGameIcon ~= "") and resolvedGameIcon or ResolvedBrandLogo
 
 	local Icon = Instance.new("ImageLabel")
-	Icon.Size = UDim2.fromOffset(48, 48)
+	Icon.Size = UDim2.fromOffset(50, 50)
 	Icon.Position = UDim2.fromOffset(14, 14)
-	Icon.BackgroundColor3 = Color3.fromRGB(20, 20, 24)
+	Icon.BackgroundColor3 = Color3.fromRGB(12, 12, 14)
 	Icon.Image = cardIconImage
 	Icon.ScaleType = Enum.ScaleType.Crop
+	Icon.ZIndex = 6
 	Icon.Parent = Card
 
 	local IconCorner = Instance.new("UICorner")
-	IconCorner.CornerRadius = UDim.new(0, 8)
+	IconCorner.CornerRadius = UDim.new(0, 10)
 	IconCorner.Parent = Icon
 
+	local IconStroke = Instance.new("UIStroke")
+	IconStroke.Color = Color3.fromRGB(255, 255, 255)
+	IconStroke.Transparency = 0.65
+	IconStroke.Thickness = 1
+	IconStroke.Parent = Icon
+
 	local GameTitle = Instance.new("TextLabel")
-	GameTitle.Size = UDim2.new(1, -80, 0, 24)
-	GameTitle.Position = UDim2.fromOffset(70, 14)
+	GameTitle.Size = UDim2.new(1, -82, 0, 24)
+	GameTitle.Position = UDim2.fromOffset(74, 14)
 	GameTitle.BackgroundTransparency = 1
 	GameTitle.Text = gameInfo.Name
 	GameTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
@@ -353,40 +519,50 @@ for i, gameInfo in ipairs(Config.Games) do
 	GameTitle.Font = Enum.Font.GothamBold
 	GameTitle.TextXAlignment = Enum.TextXAlignment.Left
 	GameTitle.TextTruncate = Enum.TextTruncate.AtEnd
+	GameTitle.ZIndex = 6
 	GameTitle.Parent = Card
 
-	local isCurrentGame = (gameInfo.PlaceId == CurrentPlaceId)
 	local statusText = isCurrentGame
-		and ("• Place " .. tostring(gameInfo.PlaceId) .. " • AVAILABLE (CURRENT)")
-		or ("• Place " .. tostring(gameInfo.PlaceId) .. " • AVAILABLE")
+		and ("ID " .. tostring(gameInfo.PlaceId) .. "  •  ACTIVE MATCH")
+		or ("ID " .. tostring(gameInfo.PlaceId) .. "  •  AVAILABLE")
 
 	local PlaceTag = Instance.new("TextLabel")
-	PlaceTag.Size = UDim2.new(1, -80, 0, 18)
-	PlaceTag.Position = UDim2.fromOffset(70, 38)
+	PlaceTag.Size = UDim2.new(1, -82, 0, 18)
+	PlaceTag.Position = UDim2.fromOffset(74, 39)
 	PlaceTag.BackgroundTransparency = 1
 	PlaceTag.Text = statusText
-	PlaceTag.TextColor3 = isCurrentGame and Color3.fromRGB(130, 245, 165) or Color3.fromRGB(235, 238, 245)
+	PlaceTag.TextColor3 = isCurrentGame and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(178, 178, 186)
 	PlaceTag.TextSize = 11
 	PlaceTag.Font = Enum.Font.GothamMedium
 	PlaceTag.TextXAlignment = Enum.TextXAlignment.Left
 	PlaceTag.TextTruncate = Enum.TextTruncate.AtEnd
+	PlaceTag.ZIndex = 6
 	PlaceTag.Parent = Card
 
+	-- Crisp High-Contrast Black/White Action Button
 	local RunButton = Instance.new("TextButton")
-	RunButton.Size = UDim2.new(1, -28, 0, 36)
-	RunButton.Position = UDim2.new(0, 14, 1, -50)
-	RunButton.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	RunButton.BackgroundTransparency = 0.85
-	RunButton.Text = "Run"
-	RunButton.TextColor3 = Color3.fromRGB(255, 255, 255)
-	RunButton.TextSize = 14
+	RunButton.Size = UDim2.new(1, -28, 0, 38)
+	RunButton.Position = UDim2.new(0, 14, 1, -52)
+	RunButton.BackgroundColor3 = isCurrentGame and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(24, 24, 28)
+	RunButton.BackgroundTransparency = isCurrentGame and 0 or 0.12
+	RunButton.BorderSizePixel = 0
+	RunButton.Text = "RUN"
+	RunButton.TextColor3 = isCurrentGame and Color3.fromRGB(10, 10, 12) or Color3.fromRGB(255, 255, 255)
+	RunButton.TextSize = 13
 	RunButton.Font = Enum.Font.GothamBold
 	RunButton.AutoButtonColor = true
+	RunButton.ZIndex = 6
 	RunButton.Parent = Card
 
 	local RunCorner = Instance.new("UICorner")
-	RunCorner.CornerRadius = UDim.new(0, 6)
+	RunCorner.CornerRadius = UDim.new(0, 8)
 	RunCorner.Parent = RunButton
+
+	local RunStroke = Instance.new("UIStroke")
+	RunStroke.Color = Color3.fromRGB(255, 255, 255)
+	RunStroke.Transparency = isCurrentGame and 1 or 0.65
+	RunStroke.Thickness = 1
+	RunStroke.Parent = RunButton
 
 	RunButton.MouseButton1Click:Connect(function()
 		executeGameScript(gameInfo, RunButton)
@@ -448,9 +624,9 @@ end
 -- Draggable Floating Toggle Button (Touch + Mouse) with Custom Logo
 local FloatingToggle = Instance.new("ImageButton")
 FloatingToggle.Name = "FloatingToggle"
-FloatingToggle.Size = UDim2.fromOffset(52, 52)
-FloatingToggle.Position = UDim2.new(0, 20, 0.5, -26)
-FloatingToggle.BackgroundColor3 = Color3.fromRGB(22, 23, 28)
+FloatingToggle.Size = UDim2.fromOffset(54, 54)
+FloatingToggle.Position = UDim2.new(0, 20, 0.5, -27)
+FloatingToggle.BackgroundColor3 = Color3.fromRGB(14, 14, 17)
 FloatingToggle.BorderSizePixel = 0
 FloatingToggle.Image = ResolvedBrandLogo
 FloatingToggle.ScaleType = Enum.ScaleType.Crop
@@ -460,18 +636,19 @@ FloatingToggle.ZIndex = 20
 FloatingToggle.Parent = ScreenGui
 
 local ToggleCorner = Instance.new("UICorner")
-ToggleCorner.CornerRadius = UDim.new(0, 12)
+ToggleCorner.CornerRadius = UDim.new(0, 14)
 ToggleCorner.Parent = FloatingToggle
 
 local ToggleStroke = Instance.new("UIStroke")
-ToggleStroke.Color = Color3.fromRGB(130, 145, 255)
+ToggleStroke.Color = Color3.fromRGB(255, 255, 255)
+ToggleStroke.Transparency = 0.2
 ToggleStroke.Thickness = 1.5
 ToggleStroke.Parent = FloatingToggle
 
 local function setHubVisible(state)
 	MainFrame.Visible = state
-	local strokeColor = state and Color3.fromRGB(130, 145, 255) or Color3.fromRGB(70, 74, 88)
-	TweenService:Create(ToggleStroke, TweenInfo.new(0.18), { Color = strokeColor }):Play()
+	local targetTransp = state and 0.2 or 0.75
+	TweenService:Create(ToggleStroke, TweenInfo.new(0.18), { Transparency = targetTransp }):Play()
 end
 
 makeDraggable(MainFrame, nil)
