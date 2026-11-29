@@ -76,6 +76,7 @@ local function kickWrongGame()
 end
 
 local hasMatchedGame, matchedGame = isPlaceSupported(CurrentPlaceId)
+local willAutoRun = (Config.AutoRunMatchedPlace and hasMatchedGame and matchedGame ~= nil)
 
 -- Safe folder creation helper
 local function ensureHubFolder()
@@ -123,7 +124,16 @@ local function getGuiParent()
 		return CoreGui
 	end)
 	if okCore and core then
-		return core
+		local testOk = pcall(function()
+			local _ = core:GetChildren()
+		end)
+		if testOk then
+			return core
+		end
+	end
+	local playerGui = LocalPlayer and LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui then
+		return playerGui
 	end
 	return LocalPlayer:WaitForChild("PlayerGui")
 end
@@ -139,9 +149,15 @@ local ScreenGui = Instance.new("ScreenGui")
 ScreenGui.Name = "KerrHubLoaderUI"
 ScreenGui.ResetOnSpawn = false
 ScreenGui.IgnoreGuiInset = true
-ScreenGui.Enabled = not (Config.AutoRunMatchedPlace and hasMatchedGame)
+ScreenGui.Enabled = true
 ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-ScreenGui.Parent = parentGui
+
+local attached = pcall(function()
+	ScreenGui.Parent = parentGui
+end)
+if not attached or not ScreenGui.Parent then
+	ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+end
 
 local function destroyLoader()
 	if ScreenGui and ScreenGui.Parent then
@@ -297,6 +313,18 @@ local function Notify(titleText, messageText, duration)
 	end)
 end
 
+-- Main Window (Resizable + Draggable)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.fromOffset(820, 480)
+MainFrame.Position = UDim2.new(0.5, -410, 0.5, -240)
+MainFrame.BackgroundColor3 = Color3.fromRGB(18, 19, 23)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Visible = not willAutoRun
+MainFrame.ZIndex = 10
+MainFrame.Parent = ScreenGui
+
 local isExecutingScript = false
 local function executeGameScript(gameInfo, buttonRef)
 	if isExecutingScript or not gameInfo or typeof(gameInfo.OnRun) ~= "function" then
@@ -322,6 +350,7 @@ local function executeGameScript(gameInfo, buttonRef)
 		else
 			warn("[" .. Config.FolderName .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. tostring(err))
 			ScreenGui.Enabled = true
+			MainFrame.Visible = true
 			Notify(Config.HubName, "Failed to load " .. tostring(gameInfo.Name), 3.5)
 			if buttonRef and buttonRef.Parent then
 				buttonRef.Text = "Error"
@@ -334,16 +363,6 @@ local function executeGameScript(gameInfo, buttonRef)
 		end
 	end)
 end
-
--- Main Window (Resizable + Draggable)
-local MainFrame = Instance.new("Frame")
-MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.fromOffset(820, 480)
-MainFrame.Position = UDim2.new(0.5, -410, 0.5, -240)
-MainFrame.BackgroundColor3 = Color3.fromRGB(18, 19, 23)
-MainFrame.BorderSizePixel = 0
-MainFrame.Active = true
-MainFrame.Parent = ScreenGui
 
 local MainCorner = Instance.new("UICorner")
 MainCorner.CornerRadius = UDim.new(0, 10)
@@ -775,7 +794,7 @@ local function makeDraggable(targetFrame, onTap)
 	end)
 
 	targetFrame.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType.MouseMovement) then
 			activeInput = input
 		end
 	end)
@@ -816,7 +835,8 @@ FloatingToggle.Image = ResolvedBrandLogo
 FloatingToggle.ScaleType = Enum.ScaleType.Crop
 FloatingToggle.AutoButtonColor = false
 FloatingToggle.Active = true
-FloatingToggle.ZIndex = 20
+FloatingToggle.Visible = not willAutoRun
+FloatingToggle.ZIndex = 30
 FloatingToggle.Parent = ScreenGui
 
 local ToggleCorner = Instance.new("UICorner")
@@ -829,6 +849,7 @@ ToggleStroke.Thickness = 1.5
 ToggleStroke.Parent = FloatingToggle
 
 local function setHubVisible(state)
+	ScreenGui.Enabled = true
 	MainFrame.Visible = state
 	local strokeColor = state and Color3.fromRGB(130, 145, 255) or Color3.fromRGB(70, 74, 88)
 	TweenService:Create(ToggleStroke, TweenInfo.new(0.18), { Color = strokeColor }):Play()
@@ -847,8 +868,9 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 end)
 
 -- Execute immediately without showing loader UI when PlaceId matches
-if Config.AutoRunMatchedPlace and hasMatchedGame and matchedGame then
+if willAutoRun then
 	executeGameScript(matchedGame, nil)
-elseif ScreenGui.Enabled then
+else
+	setHubVisible(true)
 	Notify(Config.HubName, "No auto-script for current place. Pick an available game.", 3.5)
 end
