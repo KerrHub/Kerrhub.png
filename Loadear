@@ -59,6 +59,16 @@ local Config = {
 				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/Kerr%20Hub"))()
 			end,
 		},
+		{
+			Name = "Draw Me! 🎨",
+			PlaceId = 80898524797320,
+			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/SAVE_20261201_031202.jpg",
+			AccentTop = Color3.fromRGB(245, 245, 247),
+			AccentBottom = Color3.fromRGB(14, 14, 16),
+			OnRun = function()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/Draw%20me"))()
+			end,
+		},
 	},
 }
 
