@@ -69,6 +69,16 @@ local Config = {
 				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/Draw%20me"))()
 			end,
 		},
+		{
+			Name = "Throw Food For Animals",
+			PlaceId = 120219252362013,
+			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/SAVE_20261202_021729.jpg",
+			AccentTop = Color3.fromRGB(245, 245, 247),
+			AccentBottom = Color3.fromRGB(14, 14, 16),
+			OnRun = function()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/Throw%20animal"))()
+			end,
+		},
 	},
 }
 
