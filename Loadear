@@ -96,46 +96,13 @@ local function kickWrongGame()
 		return
 	end
 	pcall(function()
-		LocalPlayer:Kick(Config.KickMessage)
+		if LocalPlayer then
+			LocalPlayer:Kick(Config.KickMessage)
+		end
 	end)
 end
 
 local hasMatchedGame, matchedGame = isPlaceSupported(CurrentPlaceId)
-
--- Safe folder creation helper
-local function ensureHubFolder()
-	if typeof(makefolder) == "function" then
-		pcall(function()
-			if not (typeof(isfolder) == "function" and isfolder(Config.FolderName)) then
-				makefolder(Config.FolderName)
-			end
-		end)
-	end
-end
-
-ensureHubFolder()
-
--- Resolve image URL to a custom asset when supported
-local function resolveImageUrl(url, fileName)
-	if not url or url == "" then
-		return ""
-	end
-	if typeof(getcustomasset) == "function" and typeof(writefile) == "function" and typeof(game.HttpGet) == "function" then
-		local filePath = Config.FolderName .. "/" .. fileName
-		local ok, assetId = pcall(function()
-			local imageBytes = game:HttpGet(url)
-			writefile(filePath, imageBytes)
-			return getcustomasset(filePath)
-		end)
-		if ok and assetId then
-			return assetId
-		end
-	end
-	return url
-end
-
-local ResolvedBrandLogo = resolveImageUrl(Config.LogoUrl, "kerr_hub_logo.jpeg")
-local ResolvedBackground = resolveImageUrl(Config.BackgroundUrl, "kerr_hub_bg.jpeg")
 
 -- Safe GUI parent helper
 local function getGuiParent()
@@ -151,23 +118,14 @@ local function getGuiParent()
 	if okCore and core then
 		return core
 	end
-	return LocalPlayer:WaitForChild("PlayerGui")
+	if LocalPlayer then
+		return LocalPlayer:FindFirstChildOfClass("PlayerGui") or LocalPlayer:WaitForChild("PlayerGui")
+	end
+	return nil
 end
 
--- Remove previous instance if re-executed
-local parentGui = getGuiParent()
-local existing = parentGui:FindFirstChild("KerrHubLoaderUI")
-if existing then
-	existing:Destroy()
-end
-
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "KerrHubLoaderUI"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.IgnoreGuiInset = true
-ScreenGui.Enabled = not (Config.AutoRunMatchedPlace and hasMatchedGame)
-ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-ScreenGui.Parent = parentGui
+local ScreenGui = nil
+local isExecutingScript = false
 
 local function destroyLoader()
 	if ScreenGui and ScreenGui.Parent then
@@ -175,7 +133,6 @@ local function destroyLoader()
 	end
 end
 
-local isExecutingScript = false
 local function executeGameScript(gameInfo, buttonRef)
 	if isExecutingScript or not gameInfo or typeof(gameInfo.OnRun) ~= "function" then
 		return
@@ -198,8 +155,10 @@ local function executeGameScript(gameInfo, buttonRef)
 		if ok then
 			destroyLoader()
 		else
-			warn("[" .. Config.FolderName .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. tostring(err))
-			ScreenGui.Enabled = true
+			warn("[" .. tostring(Config.FolderName) .. "] Script error for " .. tostring(gameInfo.Name) .. ": " .. tostring(err))
+			if ScreenGui then
+				ScreenGui.Enabled = true
+			end
 			if buttonRef and buttonRef.Parent then
 				buttonRef.Text = "ERROR"
 				task.wait(1.5)
@@ -211,6 +170,94 @@ local function executeGameScript(gameInfo, buttonRef)
 		end
 	end)
 end
+
+-- Fast path: execute immediately on matched game without waiting on asset downloads or UI creation
+if Config.AutoRunMatchedPlace and hasMatchedGame and matchedGame then
+	executeGameScript(matchedGame, nil)
+	return
+end
+
+-- Safe folder creation helper
+local function ensureHubFolder()
+	if typeof(makefolder) == "function" then
+		pcall(function()
+			if not (typeof(isfolder) == "function" and isfolder(Config.FolderName)) then
+				makefolder(Config.FolderName)
+			end
+		end)
+	end
+end
+
+ensureHubFolder()
+
+-- Cached image resolver so each URL is fetched/written once
+local AssetCache = {}
+local function resolveImageUrl(url, fileName)
+	if not url or url == "" then
+		return ""
+	end
+	if AssetCache[url] then
+		return AssetCache[url]
+	end
+	if typeof(getcustomasset) == "function" and typeof(writefile) == "function" and typeof(game.HttpGet) == "function" then
+		local filePath = Config.FolderName .. "/" .. fileName
+		local ok, assetId = pcall(function()
+			if typeof(isfile) == "function" and isfile(filePath) then
+				return getcustomasset(filePath)
+			end
+			local imageBytes = game:HttpGet(url)
+			writefile(filePath, imageBytes)
+			return getcustomasset(filePath)
+		end)
+		if ok and assetId and assetId ~= "" then
+			AssetCache[url] = assetId
+			return assetId
+		end
+	end
+	AssetCache[url] = url
+	return url
+end
+
+local function applyAsyncImage(imageObject, url, fileName, fallbackImage)
+	if not imageObject then
+		return
+	end
+	if fallbackImage and fallbackImage ~= "" then
+		imageObject.Image = fallbackImage
+	end
+	if not url or url == "" then
+		return
+	end
+	if AssetCache[url] then
+		imageObject.Image = AssetCache[url]
+		return
+	end
+	task.spawn(function()
+		local resolved = resolveImageUrl(url, fileName)
+		if imageObject and imageObject.Parent and resolved and resolved ~= "" then
+			imageObject.Image = resolved
+		end
+	end)
+end
+
+-- Remove previous instance if re-executed
+local parentGui = getGuiParent()
+if not parentGui then
+	return
+end
+
+local existing = parentGui:FindFirstChild("KerrHubLoaderUI")
+if existing then
+	existing:Destroy()
+end
+
+ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "KerrHubLoaderUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.Enabled = true
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = parentGui
 
 -- Main Window (Obsidian & Crisp Ivory Aesthetic)
 local MainFrame = Instance.new("Frame")
@@ -240,7 +287,7 @@ BackgroundImage.Size = UDim2.fromScale(1, 1)
 BackgroundImage.Position = UDim2.fromScale(0, 0)
 BackgroundImage.BackgroundTransparency = 1
 BackgroundImage.BorderSizePixel = 0
-BackgroundImage.Image = ResolvedBackground
+BackgroundImage.Image = ""
 BackgroundImage.ImageColor3 = Color3.fromRGB(220, 220, 225)
 BackgroundImage.ScaleType = Enum.ScaleType.Crop
 BackgroundImage.ZIndex = 0
@@ -291,7 +338,7 @@ BrandLogo.Size = UDim2.fromOffset(38, 38)
 BrandLogo.Position = UDim2.fromOffset(16, 12)
 BrandLogo.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 BrandLogo.BorderSizePixel = 0
-BrandLogo.Image = ResolvedBrandLogo
+BrandLogo.Image = ""
 BrandLogo.ScaleType = Enum.ScaleType.Crop
 BrandLogo.ZIndex = 4
 BrandLogo.Parent = TopBar
@@ -551,17 +598,16 @@ for i, gameInfo in ipairs(Config.Games) do
 	Gradient.Rotation = 135
 	Gradient.Parent = Card
 
-	local resolvedGameIcon = resolveImageUrl(gameInfo.IconUrl, "game_" .. tostring(gameInfo.PlaceId) .. ".jpeg")
-	local cardIconImage = (resolvedGameIcon and resolvedGameIcon ~= "") and resolvedGameIcon or ResolvedBrandLogo
-
 	local Icon = Instance.new("ImageLabel")
 	Icon.Size = UDim2.fromOffset(50, 50)
 	Icon.Position = UDim2.fromOffset(14, 14)
 	Icon.BackgroundColor3 = Color3.fromRGB(12, 12, 14)
-	Icon.Image = cardIconImage
+	Icon.Image = ""
 	Icon.ScaleType = Enum.ScaleType.Crop
 	Icon.ZIndex = 6
 	Icon.Parent = Card
+
+	applyAsyncImage(Icon, gameInfo.IconUrl, "game_" .. tostring(gameInfo.PlaceId) .. ".jpeg", Config.LogoUrl)
 
 	local IconCorner = Instance.new("UICorner")
 	IconCorner.CornerRadius = UDim.new(0, 10)
@@ -677,7 +723,7 @@ local function makeDraggable(targetFrame, onTap)
 	end)
 
 	targetFrame.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType.MouseMovement) then
+		if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
 			activeInput = input
 		end
 	end)
@@ -714,7 +760,7 @@ FloatingToggle.Size = UDim2.fromOffset(54, 54)
 FloatingToggle.Position = UDim2.new(0, 20, 0.5, -27)
 FloatingToggle.BackgroundColor3 = Color3.fromRGB(14, 14, 17)
 FloatingToggle.BorderSizePixel = 0
-FloatingToggle.Image = ResolvedBrandLogo
+FloatingToggle.Image = ""
 FloatingToggle.ScaleType = Enum.ScaleType.Crop
 FloatingToggle.AutoButtonColor = false
 FloatingToggle.Active = true
@@ -730,6 +776,11 @@ ToggleStroke.Color = Color3.fromRGB(255, 255, 255)
 ToggleStroke.Transparency = 0.2
 ToggleStroke.Thickness = 1.5
 ToggleStroke.Parent = FloatingToggle
+
+-- Load brand logo & background in parallel without blocking UI appearance
+applyAsyncImage(BrandLogo, Config.LogoUrl, "kerr_hub_logo.jpeg", Config.LogoUrl)
+applyAsyncImage(FloatingToggle, Config.LogoUrl, "kerr_hub_logo.jpeg", Config.LogoUrl)
+applyAsyncImage(BackgroundImage, Config.BackgroundUrl, "kerr_hub_bg.jpeg", Config.BackgroundUrl)
 
 local function setHubVisible(state)
 	MainFrame.Visible = state
@@ -752,8 +803,3 @@ UserInputService.InputBegan:Connect(function(input, gameProcessed)
 		setHubVisible(not MainFrame.Visible)
 	end
 end)
-
--- Execute immediately without showing loader UI when PlaceId matches
-if Config.AutoRunMatchedPlace and hasMatchedGame and matchedGame then
-	executeGameScript(matchedGame, nil)
-end
