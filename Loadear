@@ -79,6 +79,16 @@ local Config = {
 				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/Throw%20animal"))()
 			end,
 		},
+		{
+			Name = "Dueling-Grounds",
+			PlaceId = 94217045453265,
+			IconUrl = "https://raw.githubusercontent.com/KerrHub/Game-png/refs/heads/main/IMG-20261213-WA0000.jpg",
+			AccentTop = Color3.fromRGB(245, 245, 247),
+			AccentBottom = Color3.fromRGB(14, 14, 16),
+			OnRun = function()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/DuelingGrounds"))()
+			end,
+		},
 	},
 }
 
