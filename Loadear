@@ -26,7 +26,7 @@ local Config = {
 			AccentTop = Color3.fromRGB(255, 255, 255),
 			AccentBottom = Color3.fromRGB(16, 16, 18),
 			OnRun = function()
-				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerr-Hub/refs/heads/main/MM2"))()
+				loadstring(game:HttpGet("https://raw.githubusercontent.com/KerrHub/Kerrhub.png/refs/heads/main/Ui.library"))()
 			end,
 		},
 		{
