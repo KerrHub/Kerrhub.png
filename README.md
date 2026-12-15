@@ -1,1 +1,0 @@
-Kerr hub
