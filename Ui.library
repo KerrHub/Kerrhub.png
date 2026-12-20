@@ -339,7 +339,7 @@ do
 
 	local tbl2 = {
 		Title = "KERR HUB",
-		Icon = "rbxassetid://97342053584511",
+		Icon = "rbxassetid://79138260875286",
 		Author = "Murder Mystery 2",
 		Folder = "FVLV2",
 		Background = "rbxassetid://129537892554832",
