@@ -570,25 +570,24 @@ task.spawn(function()
 	uiGradient2.Name = "FVLTitleSheen"
 	uiGradient2.Rotation = 12
 	local colorSequence = ColorSequence.new
-	local value8 = ColorSequenceKeypoint.new(0, Color3.fromRGB(74, 222, 128))
-	local value9 = ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 255, 255))
-	local value10 = ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 255, 255))
-	local new = ColorSequenceKeypoint.new
-	local color = Color3.fromRGB
-	local tbl5 = { value8, value9, value10 }
+	local value8 = ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0))
+local value9 = ColorSequenceKeypoint.new(0.45, Color3.fromRGB(255, 255, 255))
+local value10 = ColorSequenceKeypoint.new(0.55, Color3.fromRGB(255, 255, 255))
+local new = ColorSequenceKeypoint.new
+local color = Color3.fromRGB
+local tbl5 = { value8, value9, value10 }
 
-	do
-		local values = table.pack(new(1, color(74, 222, 128)))
-		table.move(values, 1, values.n, 4, tbl5)
-	end
+do
+    local values = table.pack(new(1, color(255, 0, 0)))
+    table.move(values, 1, values.n, 4, tbl5)
+end
 
-	uiGradient2.Color = colorSequence(tbl5)
-	uiGradient2.Offset = Vector2.new(-0.55000001192092896, 0)
-	uiGradient2.Parent = value7
-	local uiStroke = Instance.new("UIStroke")
-	uiStroke.Name = "FVLTitleGlow"
-	uiStroke.Color = Color3.fromRGB(134, 239, 172)
-	uiStroke.Thickness = 1.4
+uiGradient2.Color = colorSequence(tbl5)
+uiGradient2.Offset = Vector2.new(-0.55000001192092896, 0)
+uiGradient2.Parent = value7
+local uiStroke = Instance.new("UIStroke")
+uiStroke.Name = "FVLTitleGlow"
+uiStroke.Color = Color3.fromRGB(255, 60, 60)
 	uiStroke.Transparency = 0.82
 	uiStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	uiStroke.Parent = value7
